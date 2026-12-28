@@ -79,12 +79,14 @@ addEventListener('unhandledrejection', (e) => report(String(e.reason)));
 
 /* ---------- Paneles ---------- */
 
+let waiting = null; // versión nueva pendiente de que se cierre el panel
 const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'checks-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
   if (id !== 'edit-sheet') $('edit-google').replaceChildren();
   if (id !== 'card-sheet') $('c-google').replaceChildren();
+  if (!id && waiting) autoUpdate(waiting);
 }
 for (const b of document.querySelectorAll('.close')) b.onclick = () => show(null);
 
@@ -481,12 +483,15 @@ async function latestVersion() {
 // Una dirección distinta evita la copia guardada. No toca los datos del móvil.
 const goTo = (version) => location.replace(`${HOME}?v=${version}&t=${Date.now()}`);
 
-// Solo lo intenta una vez por versión, para no entrar en un bucle de recargas.
+// Como mucho tres intentos por versión, separados un minuto: si el servidor aún
+// sirve la página vieja, la app no entra en un bucle de recargas.
 function autoUpdate(latest) {
   if (!latest || latest === VERSION) return false;
   try {
-    if (sessionStorage.getItem('intento') === latest) return false;
-    sessionStorage.setItem('intento', latest);
+    const last = JSON.parse(sessionStorage.getItem('intento')) || {};
+    const tries = last.version === latest ? last.tries : 0;
+    if (tries >= 3 || (tries && Date.now() - last.at < 60000)) return false;
+    sessionStorage.setItem('intento', JSON.stringify({ version: latest, tries: tries + 1, at: Date.now() }));
   } catch { return false; }
   goTo(latest);
   return true;
@@ -502,12 +507,17 @@ $('update').onclick = async () => {
   goTo(latest);
 };
 
-// iOS puede reabrir la app sin recargarla: se comprueba también al volver a ella,
-// salvo que haya un panel abierto, para no perder lo que se esté escribiendo.
-document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || Date.now() - lastCheck < 30000) return;
+// Con la app a la vista se comprueba cada minuto, y también al volver a ella. Si
+// hay un panel abierto se espera a que se cierre, para no borrar lo escrito.
+async function checkForUpdate() {
+  if (document.hidden) return;
   const latest = await latestVersion();
   if (sheets.every((s) => $(s).hidden)) autoUpdate(latest);
+  else if (latest && latest !== VERSION) waiting = latest;
+}
+setInterval(checkForUpdate, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (Date.now() - lastCheck > 5000) checkForUpdate();
 });
 
 async function boot() {
