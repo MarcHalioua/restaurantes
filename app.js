@@ -34,6 +34,7 @@ function save() {
 
 const checks = {
   map: ['El mapa carga', null],
+  google: ['Google conecta', null],
   search: ['Se puede elegir un resultado', null],
   location: ['La ubicación sale sola', null],
   box: ['El recuadro de Google carga', null],
@@ -45,7 +46,7 @@ const errors = [];
 const CHECKS = 'restaurantes-prueba-resultado';
 try {
   const stored = JSON.parse(localStorage.getItem(CHECKS)) || {};
-  for (const id in checks) if (id !== 'map' && id in stored) checks[id][1] = stored[id];
+  for (const id in checks) if (id !== 'map' && id !== 'google' && id in stored) checks[id][1] = stored[id];
 } catch { /* sin resultados previos */ }
 
 function check(id, ok) {
@@ -101,14 +102,9 @@ function notice(text, stay = false) {
 /* ---------- Iconos ---------- */
 
 function pin(state) {
-  const width = { pending: 0, one: 17, both: 34 }[state];
-  const shape = 'M17 42C7 30 2 24 2 16a15 15 0 0 1 30 0c0 8-5 14-15 26z';
   const box = document.createElement('div');
   // Texto fijo: aquí no entra ningún dato escrito por el usuario.
-  box.innerHTML = `<svg class="pin" viewBox="0 0 34 44" aria-hidden="true">
-    <path d="${shape}" fill="#fff"/>
-    <path d="${shape}" fill="#0f7a4f" style="clip-path:inset(0 ${34 - width}px 0 0)"/>
-    <path d="${shape}" fill="none" stroke="#0f5c3f" stroke-width="3"/></svg>`;
+  box.innerHTML = pinSvg(state);
   return box.firstElementChild;
 }
 
@@ -121,10 +117,42 @@ $('legend').append(...[['pending', 'Pendiente'], ['one', 'Uno'], ['both', 'Los d
   return span;
 }));
 
-/* ---------- Google ---------- */
+/* ---------- Mapa ---------- */
 
-let map, Marker;
-const markers = new Map();
+let map = null;
+
+const pins = () => places.map((p) => ({ id: p.id, ...p.location, state: stateOf(p) }));
+
+async function startMap() {
+  const broken = (message) => {
+    check('map', false);
+    report(message);
+    notice('El mapa no se ha cargado. Tus restaurantes están guardados. Pulsa ↻ o abre "Prueba" para ver el error.', true);
+  };
+  const slow = setTimeout(() => broken(`El mapa no se ha dibujado en 20 segundos (alto: ${$('map').offsetHeight} px).`), 20000);
+  try {
+    map = await crearMapa($('map'), MADRID, pins(), openCard);
+    map.on('error', (e) => report('Mapa: ' + (e.error?.message || 'error desconocido')));
+    map.once('idle', () => {
+      clearTimeout(slow);
+      if ($('map').offsetHeight < 100) return broken(`El mapa no tiene altura (${$('map').offsetHeight} px).`);
+      if (checks.map[1] === false) $('notice').hidden = true;
+      check('map', true);
+      drawPins(); // por si se ha guardado algo mientras cargaba
+    });
+  } catch (e) {
+    clearTimeout(slow);
+    broken(e.message);
+  }
+}
+
+function drawPins() {
+  if (map?.getSource('sitios')) pintarSitios(map, pins());
+}
+
+/* ---------- Google: buscador, ubicación y recuadro ---------- */
+
+let googleReady = false;
 
 function loadGoogle(key) {
   return new Promise((resolve, reject) => {
@@ -133,58 +161,31 @@ function loadGoogle(key) {
     s.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({
       key, v: 'weekly', loading: 'async', callback: 'mapsReady', language: 'es', region: 'ES',
     });
-    s.onerror = () => reject(new Error('No se ha podido cargar Google Maps. Comprueba la conexión.'));
+    s.onerror = () => reject(new Error('No se ha podido conectar con Google. Comprueba la conexión.'));
     document.head.append(s);
   });
 }
 
 // Google llama a esta función cuando rechaza la clave.
 window.gm_authFailure = () => {
-  check('map', false);
+  check('google', false);
   $('key-error').textContent = 'Google ha rechazado esta clave. Revisa que esté completa y vuelve a pegarla.';
   $('key-error').hidden = false;
   show('key-screen');
 };
 
-async function start(key) {
+async function startGoogle(key) {
   show(null);
   try {
     await loadGoogle(key);
-    const [{ Map: GoogleMap }, { AdvancedMarkerElement }] = await Promise.all([
-      google.maps.importLibrary('maps'),
-      google.maps.importLibrary('marker'),
-      google.maps.importLibrary('places'),
-    ]);
-    Marker = AdvancedMarkerElement;
-    map = new GoogleMap($('map'), {
-      center: MADRID, zoom: 13, mapId: 'DEMO_MAP_ID',
-      disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy',
-    });
-    // Si Google no llega a dibujar nada, tampoco avisa: lo hacemos nosotros.
-    const slow = setTimeout(() => {
-      check('map', false);
-      report(`El mapa no se ha dibujado en 12 segundos (alto: ${$('map').offsetHeight} px).`);
-      notice('El mapa no se ha cargado. Tus restaurantes están guardados. Pulsa ↻ o abre "Prueba" para ver el error.', true);
-    }, 12000);
-    map.addListener('tilesloaded', () => {
-      if ($('map').offsetHeight < 100) return;
-      clearTimeout(slow);
-      if (checks.map[1] === false) $('notice').hidden = true;
-      if (checks.map[1] !== true) check('map', true);
-    });
-    places.forEach(drawMarker);
+    await google.maps.importLibrary('places');
+    googleReady = true;
+    check('google', true);
   } catch (e) {
-    check('map', false);
+    check('google', false);
     report(String(e));
     notice(e.message, true);
   }
-}
-
-function drawMarker(p) {
-  markers.get(p.id)?.remove();
-  const m = new Marker({ map, position: p.location, title: p.name, content: pin(stateOf(p)), gmpClickable: true });
-  m.addEventListener('gmp-click', () => openCard(p.id));
-  markers.set(p.id, m);
 }
 
 // La búsqueda usa el texto de nuestro campo: así el nombre que se guarda es el
@@ -304,7 +305,7 @@ function fillForm(p) {
 }
 
 function openAdd() {
-  if (!map) return notice('El mapa todavía no ha cargado.');
+  if (!googleReady) return notice('Google todavía no ha conectado. Hace falta para buscar el restaurante.');
   draft = null;
   show('edit-sheet');
   $('edit-title').textContent = 'Nuevo restaurante';
@@ -314,6 +315,13 @@ function openAdd() {
   $('search-slot').replaceChildren();
   $('edit-form').hidden = true;
   $('f-name').focus();
+}
+
+// Para comparar con la dirección que Google muestra justo encima.
+function whereText(location) {
+  if (!dentro(location)) return 'Este sitio queda fuera del mapa: el icono saldrá sin calles debajo.';
+  const street = calleDe(location);
+  return street ? `En el mapa saldrá en ${street}.` : 'Ubicación encontrada, pero sin ninguna calle con nombre cerca.';
 }
 
 function choose(placeId) {
@@ -337,7 +345,7 @@ function choose(placeId) {
     current.locatedAt = Date.now();
     check('location', Boolean(location));
     $('location-status').textContent = location
-      ? 'Ubicación encontrada. No tienes que escribirla.'
+      ? whereText(location)
       : 'Google no ha dado la ubicación de este sitio.';
   });
 }
@@ -391,11 +399,10 @@ $('edit-form').onsubmit = (e) => {
     return;
   }
   check('saved', true);
-  drawMarker(p);
+  drawPins();
   document.activeElement?.blur();
   show(null);
-  map.panTo(p.location);
-  map.setZoom(Math.max(map.getZoom(), 15));
+  map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
   notice(`${p.name}: guardado. Toca su icono para ver la ficha.`);
 };
 
@@ -424,14 +431,17 @@ function openCard(id) {
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
   $('c-delete').textContent = 'Borrar';
   delete $('c-delete').dataset.sure;
+  const street = calleDe(p.location);
+  $('c-street').textContent = street && `En el mapa: ${street}`;
+  if (!googleReady) return;
   // Google solo deja guardar las coordenadas 30 días: se renuevan al abrir la ficha.
-  googleBox($('c-google'), p.id, ['rating', 'price', 'website'], (location) => {
+  googleBox($('c-google'), p.id, ['address', 'rating', 'price', 'website'], (location) => {
     const stored = places.find((x) => x.id === id);
     if (!location || !stored) return;
     stored.location = location;
     stored.locatedAt = Date.now();
     save();
-    drawMarker(stored);
+    drawPins();
   });
 }
 
@@ -445,8 +455,7 @@ $('c-delete').onclick = () => {
   }
   places = places.filter((p) => p.id !== openId);
   save();
-  markers.get(openId)?.remove();
-  markers.delete(openId);
+  drawPins();
   show(null);
   notice('Restaurante borrado.');
 };
@@ -540,8 +549,9 @@ async function boot() {
   drawChecks();
   // Antes de cargar Google, para no gastar dos usos de la clave.
   if (autoUpdate(await latestVersion())) return;
+  startMap();
   const savedKey = localStorage.getItem(KEY);
-  if (savedKey) start(savedKey); else show('key-screen');
+  if (savedKey) startGoogle(savedKey); else show('key-screen');
   const before = localStorage.getItem('restaurantes-prueba-version');
   if (before !== VERSION) {
     localStorage.setItem('restaurantes-prueba-version', VERSION);

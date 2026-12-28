@@ -1,8 +1,10 @@
 # Prueba del mapa de restaurantes
 
-Prueba en iPhone de tres piezas: mapa, alta y ficha, con Google Maps y Places UI Kit.
+Prueba en iPhone de tres piezas: mapa, alta y ficha. El mapa es propio (MapLibre, con datos de OpenStreetMap a través de Overture). Google, con Places UI Kit, solo busca el sitio, da su ubicación y muestra su nota.
 
 - Sin instalación ni compilación: es una web estática (`index.html`, `app.js`, `style.css`).
 - La clave de Google no está en el código. Se pega en la app y se guarda en el móvil.
 - Los restaurantes se guardan solo en el móvil (`localStorage`). La app definitiva necesitará una base de datos compartida.
-- Al publicar, sube el número `?v=` de `app.js` y `style.css` en `index.html`. La app lo compara al abrirse y se actualiza sola.
+- Al publicar, sube el número `?v=` de `app.js`, `mapa.js` y `style.css` en `index.html`. La app lo compara al abrirse y se actualiza sola.
+- Los datos del mapa están en `mapa/*.json` y se generan con `mapa/generar.py` (instrucciones al principio del archivo). Al cambiarlos, sube `DATOS` en `mapa.js`.
+- Datos del mapa: © OpenStreetMap contributors, Overture Maps Foundation, licencia ODbL. El crédito debe verse en el mapa.

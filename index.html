@@ -12,7 +12,8 @@
 <meta name="theme-color" content="#0f5c3f">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="mapa/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -30,7 +31,7 @@
     <label for="key-input">Clave</label>
     <input id="key-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…">
     <p id="key-error" class="error" hidden></p>
-    <button class="primary" type="submit">Abrir el mapa</button>
+    <button class="primary" type="submit">Guardar clave</button>
   </form>
   <p><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Conseguir la clave en Google</a></p>
 </section>
@@ -69,6 +70,7 @@
   <header><h2 id="c-name"></h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
   <p id="c-kind" class="hint"></p>
   <p id="c-state"></p>
+  <p id="c-street" class="hint"></p>
   <div id="c-scores" class="scores"></div>
   <a id="c-link" class="primary" target="_blank" rel="noopener" hidden>Reservar</a>
   <div id="c-google"></div>
@@ -83,6 +85,8 @@
   <div class="pair"><button id="copy" type="button">Copiar resultado</button><button id="change-key" type="button">Cambiar clave</button></div>
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
-<script src="app.js?v=5"></script>
+<script src="mapa/maplibre-gl.js"></script>
+<script src="mapa.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
