@@ -2,7 +2,10 @@
 
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
-const FOODS = ['Española', 'Italiana', 'Japonesa', 'Mexicana', 'Asiática', 'Carne', 'Pescado', 'Hamburguesas'];
+const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
+const OTHER = 'Otros';
+// Nombres de la primera versión de la prueba.
+const RENAMED = { Italiana: 'Italiano', Mexicana: 'Mexicano', Hamburguesas: 'Hamburguesa' };
 const STORE = 'restaurantes-prueba-v1';
 const KEY = 'restaurantes-prueba-clave';
 const $ = (id) => document.getElementById(id);
@@ -11,6 +14,7 @@ const $ = (id) => document.getElementById(id);
 
 let places = [];
 try { places = JSON.parse(localStorage.getItem(STORE)) || []; } catch { places = []; }
+for (const p of places) p.food = RENAMED[p.food] || p.food;
 
 function save() {
   try {
@@ -26,7 +30,7 @@ function save() {
 
 const checks = {
   map: ['El mapa carga', null],
-  search: ['Se puede elegir una sugerencia', null],
+  search: ['Se puede elegir un resultado', null],
   location: ['La ubicación sale sola', null],
   box: ['El recuadro de Google carga', null],
   saved: ['El alta se guarda', null],
@@ -113,7 +117,7 @@ $('legend').append(...[['pending', 'Pendiente'], ['one', 'Uno'], ['both', 'Los d
 
 /* ---------- Google ---------- */
 
-let map, Marker, searchBox;
+let map, Marker;
 const markers = new Map();
 
 function loadGoogle(key) {
@@ -152,7 +156,6 @@ async function start(key) {
     });
     map.addListener('tilesloaded', () => { if (checks.map[1] === null) check('map', true); });
     places.forEach(drawMarker);
-    createSearch();
   } catch (e) {
     check('map', false);
     report(String(e));
@@ -167,15 +170,45 @@ function drawMarker(p) {
   markers.set(p.id, m);
 }
 
-function createSearch() {
-  searchBox = document.createElement('gmp-basic-place-autocomplete');
-  searchBox.includedRegionCodes = ['es'];
-  searchBox.locationBias = { center: MADRID, radius: 30000 };
-  searchBox.placeholder = 'Nombre del restaurante';
-  searchBox.addEventListener('gmp-select', (e) => { check('search', true); choose(e.place.id); });
-  searchBox.addEventListener('gmp-error', () => { check('search', false); report('El buscador de Google ha devuelto un error.'); });
-  $('search-slot').replaceChildren(searchBox);
+// La búsqueda usa el texto de nuestro campo: así el nombre que se guarda es el
+// que se ha escrito, y no un dato de Google.
+function searchGoogle(text) {
+  const search = document.createElement('gmp-place-search');
+  search.setAttribute('selectable', '');
+  const request = document.createElement('gmp-place-text-search-request');
+  request.setAttribute('max-result-count', '5');
+  request.locationBias = { center: MADRID, radius: 30000 };
+  request.textQuery = text;
+  const item = document.createElement('template');
+  item.slot = 'details-item';
+  item.content.append(document.createElement('gmp-place-name'), document.createElement('gmp-place-address'));
+  search.append(request, item);
+  const current = () => search.isConnected;
+  search.addEventListener('gmp-select', (e) => { check('search', true); choose(e.place.id); });
+  search.addEventListener('gmp-load', () => {
+    if (!current()) return;
+    $('search-status').textContent = search.places.length
+      ? 'Elige el restaurante correcto.'
+      : 'Google no encuentra ninguno con ese nombre. Prueba a añadir la calle o el barrio.';
+  });
+  search.addEventListener('gmp-error', () => {
+    if (!current()) return;
+    check('search', false);
+    report('El buscador de Google ha devuelto un error.');
+    $('search-status').textContent = 'La búsqueda de Google ha fallado. Inténtalo de nuevo.';
+  });
+  $('search-slot').replaceChildren(search);
 }
+
+$('search-form').onsubmit = (e) => {
+  e.preventDefault();
+  const text = $('f-name').value.trim();
+  if ($('f-search').hidden || !text) return;
+  document.activeElement?.blur();
+  $('edit-form').hidden = true;
+  $('search-status').textContent = 'Buscando…';
+  searchGoogle(text);
+};
 
 // Recuadro oficial de Google, sin fotos. Al cargar entrega también la ubicación.
 function googleBox(slot, placeId, parts, onLocation) {
@@ -230,18 +263,17 @@ function today() {
 
 function fillForm(p) {
   draft = structuredClone(p);
-  $('f-name').value = p.name;
   $('f-link').value = p.link;
   $('f-date').value = p.date || today();
   $('f-marc').value = p.scores.Marc ?? '';
   $('f-claudia').value = p.scores.Claudia ?? '';
   chips($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
-  const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean);
+  const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
   $('f-food-other').value = '';
-  chips($('f-food'), [...foods, 'Otro'], [p.food], false, ([v]) => {
+  chips($('f-food'), [...foods, OTHER], [p.food], false, ([v]) => {
     draft.food = v || '';
-    $('f-food-other').hidden = v !== 'Otro';
+    $('f-food-other').hidden = v !== OTHER;
   });
   const showVisit = () => {
     $('f-visit').hidden = !draft.who.length;
@@ -255,12 +287,16 @@ function fillForm(p) {
 }
 
 function openAdd() {
-  if (!searchBox) return notice('El mapa todavía no ha cargado.');
+  if (!map) return notice('El mapa todavía no ha cargado.');
   draft = null;
   show('edit-sheet');
   $('edit-title').textContent = 'Nuevo restaurante';
-  $('search-block').hidden = false;
+  $('f-search').hidden = false;
+  $('f-name').value = '';
+  $('search-status').textContent = '';
+  $('search-slot').replaceChildren();
   $('edit-form').hidden = true;
+  $('f-name').focus();
 }
 
 function choose(placeId) {
@@ -269,11 +305,17 @@ function choose(placeId) {
     openCard(existing.id);
     return notice('Este restaurante ya lo teníais dado de alta.');
   }
-  fillForm({ id: placeId, name: '', categories: [], food: '', link: '', who: [], date: '', scores: {}, location: null });
+  $('search-slot').replaceChildren();
+  $('search-status').textContent = '';
+  // Si se vuelve a buscar, se conserva lo que ya estaba marcado.
+  if (draft) Object.assign(draft, { id: placeId, location: null });
+  else fillForm({ id: placeId, name: '', categories: [], food: '', link: '', who: [], date: '', scores: {}, location: null });
+  $('edit-form').hidden = false;
+  $('edit-error').hidden = true;
   $('location-status').textContent = 'Buscando la ubicación…';
   const current = draft;
   googleBox($('edit-google'), placeId, ['name', 'address', 'rating'], (location) => {
-    if (draft !== current) return;
+    if (draft !== current || current.id !== placeId) return;
     current.location = location;
     current.locatedAt = Date.now();
     check('location', Boolean(location));
@@ -286,7 +328,10 @@ function choose(placeId) {
 function openEdit(p) {
   show('edit-sheet');
   $('edit-title').textContent = 'Editar';
-  $('search-block').hidden = true;
+  $('f-search').hidden = true;
+  $('f-name').value = p.name;
+  $('search-status').textContent = '';
+  $('search-slot').replaceChildren();
   $('location-status').textContent = '';
   fillForm(p);
 }
@@ -301,7 +346,7 @@ function cleanLink(text) {
 
 $('edit-form').onsubmit = (e) => {
   e.preventDefault();
-  const food = draft.food === 'Otro' ? $('f-food-other').value.trim() : draft.food;
+  const food = draft.food === OTHER ? $('f-food-other').value.trim() : draft.food;
   const link = cleanLink($('f-link').value);
   const name = $('f-name').value.trim();
   const problem = !name ? 'Escribe el nombre.'

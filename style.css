@@ -38,7 +38,10 @@ legend{margin-top:0}
 .scores div{background:var(--tint);border-radius:12px;padding:10px 4px;font-size:13px;color:var(--soft)}
 .scores b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
 gmp-place-details{display:block;width:100%;margin-top:16px;border:1px solid var(--line);border-radius:12px;color-scheme:light}
-gmp-basic-place-autocomplete{display:block;width:100%;color-scheme:light;border:1px solid var(--line);border-radius:12px;font-size:16px}
+.search{display:grid;grid-template-columns:1fr auto;gap:8px}
+#f-search{background:var(--deep);border-color:var(--deep);color:#fff}
+.search:has(#f-search[hidden]){grid-template-columns:1fr}
+gmp-place-search{display:block;width:100%;color-scheme:light;border:1px solid var(--line);border-radius:12px}
 #checks{list-style:none;margin:12px 0;padding:0}
 #checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 #checks b{color:var(--soft)}
