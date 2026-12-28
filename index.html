@@ -12,12 +12,13 @@
 <meta name="theme-color" content="#0f5c3f">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="map" aria-label="Mapa de Madrid"></div>
 
 <button id="open-checks" class="float top" type="button">Prueba</button>
+<button id="update" class="float update" type="button" aria-label="Actualizar la app">↻</button>
 <div id="legend" class="float legend"></div>
 <button id="open-add" class="float add" type="button" aria-label="Dar de alta un restaurante">+</button>
 <p id="notice" class="float notice" role="status" hidden></p>
@@ -76,11 +77,12 @@
 
 <section id="checks-sheet" class="sheet" hidden>
   <header><h2>Resultado de la prueba</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <p class="hint">Versión <span id="version"></span></p>
   <ul id="checks"></ul>
   <details><summary>Mensajes de error</summary><pre id="log">Ninguno</pre></details>
   <div class="pair"><button id="copy" type="button">Copiar resultado</button><button id="change-key" type="button">Cambiar clave</button></div>
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

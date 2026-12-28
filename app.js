@@ -1,5 +1,9 @@
 'use strict';
 
+// El número de versión solo se escribe en index.html, en «?v=». Hay que subirlo
+// en cada publicación: es lo que permite a la app detectar que hay una nueva.
+const VERSION = new URL(document.currentScript.src).searchParams.get('v');
+
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
@@ -443,7 +447,7 @@ $('copy').onclick = async () => {
   const lines = Object.values(checks).map(([label, ok]) => `${label}: ${ok === null ? 'sin probar' : ok ? 'funciona' : 'falla'}`);
   // La clave no debe salir del móvil aunque Google la repita en un error.
   const key = localStorage.getItem(KEY);
-  let text = [...lines, `Modo app: ${navigator.standalone ? 'sí' : 'no'}`, navigator.userAgent, ...errors].join('\n');
+  let text = [`Versión ${VERSION}`, ...lines, `Modo app: ${navigator.standalone ? 'sí' : 'no'}`, navigator.userAgent, ...errors].join('\n');
   if (key) text = text.replaceAll(key, '[clave]');
   try {
     await navigator.clipboard.writeText(text);
@@ -459,6 +463,64 @@ $('key-form').onsubmit = (e) => {
   location.reload();
 };
 
-drawChecks();
-const savedKey = localStorage.getItem(KEY);
-if (savedKey) start(savedKey); else show('key-screen');
+/* ---------- Versión nueva ---------- */
+
+const HOME = location.origin + location.pathname;
+let lastCheck = 0;
+
+// GitHub Pages deja guardada la página unos minutos en el móvil. Aquí se pide
+// siempre a la red. Devuelve null si no se puede comprobar.
+async function latestVersion() {
+  lastCheck = Date.now();
+  try {
+    const r = await fetch(`${HOME}?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+    return r.ok ? (await r.text()).match(/app\.js\?v=(\d+)/)?.[1] ?? null : null;
+  } catch { return null; }
+}
+
+// Una dirección distinta evita la copia guardada. No toca los datos del móvil.
+const goTo = (version) => location.replace(`${HOME}?v=${version}&t=${Date.now()}`);
+
+// Solo lo intenta una vez por versión, para no entrar en un bucle de recargas.
+function autoUpdate(latest) {
+  if (!latest || latest === VERSION) return false;
+  try {
+    if (sessionStorage.getItem('intento') === latest) return false;
+    sessionStorage.setItem('intento', latest);
+  } catch { return false; }
+  goTo(latest);
+  return true;
+}
+
+$('update').onclick = async () => {
+  $('update').disabled = true;
+  notice('Buscando una versión nueva…');
+  const latest = await latestVersion();
+  $('update').disabled = false;
+  if (!latest) return notice('No se ha podido comprobar. Revisa la conexión.');
+  if (latest === VERSION) return notice(`Ya tienes la última versión, la ${VERSION}.`);
+  goTo(latest);
+};
+
+// iOS puede reabrir la app sin recargarla: se comprueba también al volver a ella,
+// salvo que haya un panel abierto, para no perder lo que se esté escribiendo.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || Date.now() - lastCheck < 30000) return;
+  const latest = await latestVersion();
+  if (sheets.every((s) => $(s).hidden)) autoUpdate(latest);
+});
+
+async function boot() {
+  $('version').textContent = VERSION;
+  drawChecks();
+  // Antes de cargar Google, para no gastar dos usos de la clave.
+  if (autoUpdate(await latestVersion())) return;
+  const savedKey = localStorage.getItem(KEY);
+  if (savedKey) start(savedKey); else show('key-screen');
+  const before = localStorage.getItem('restaurantes-prueba-version');
+  if (before !== VERSION) {
+    localStorage.setItem('restaurantes-prueba-version', VERSION);
+    notice(`App actualizada a la versión ${VERSION}.`);
+  }
+}
+boot();
