@@ -3,7 +3,9 @@
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
 body{font:16px/1.45 -apple-system,system-ui,sans-serif;color:var(--ink);background:var(--tint)}
-#map{position:fixed;inset:0}
+/* Google impone position:relative a #map: el tamaño lo da el marco. */
+#map-frame{position:fixed;inset:0}
+#map{width:100%;height:100%}
 h1,h2{margin:0;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 p{margin:8px 0}
 a{color:var(--deep)}

@@ -91,11 +91,11 @@ function show(id) {
 for (const b of document.querySelectorAll('.close')) b.onclick = () => show(null);
 
 let noticeTimer;
-function notice(text) {
+function notice(text, stay = false) {
   $('notice').textContent = text;
   $('notice').hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
+  if (!stay) noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
 }
 
 /* ---------- Iconos ---------- */
@@ -160,12 +160,23 @@ async function start(key) {
       center: MADRID, zoom: 13, mapId: 'DEMO_MAP_ID',
       disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy',
     });
-    map.addListener('tilesloaded', () => { if (checks.map[1] === null) check('map', true); });
+    // Si Google no llega a dibujar nada, tampoco avisa: lo hacemos nosotros.
+    const slow = setTimeout(() => {
+      check('map', false);
+      report(`El mapa no se ha dibujado en 12 segundos (alto: ${$('map').offsetHeight} px).`);
+      notice('El mapa no se ha cargado. Tus restaurantes están guardados. Pulsa ↻ o abre "Prueba" para ver el error.', true);
+    }, 12000);
+    map.addListener('tilesloaded', () => {
+      if ($('map').offsetHeight < 100) return;
+      clearTimeout(slow);
+      if (checks.map[1] === false) $('notice').hidden = true;
+      if (checks.map[1] !== true) check('map', true);
+    });
     places.forEach(drawMarker);
   } catch (e) {
     check('map', false);
     report(String(e));
-    notice(e.message);
+    notice(e.message, true);
   }
 }
 
@@ -503,7 +514,11 @@ $('update').onclick = async () => {
   const latest = await latestVersion();
   $('update').disabled = false;
   if (!latest) return notice('No se ha podido comprobar. Revisa la conexión.');
-  if (latest === VERSION) return notice(`Ya tienes la última versión, la ${VERSION}.`);
+  if (latest === VERSION) {
+    // Con el mapa roto, el botón sirve también para reintentar.
+    if (checks.map[1] === false) return goTo(latest);
+    return notice(`Ya tienes la última versión, la ${VERSION}.`);
+  }
   goTo(latest);
 };
 
