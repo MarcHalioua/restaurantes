@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Restaurantes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Restaurantes">
+<meta name="theme-color" content="#0f5c3f">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="map" aria-label="Mapa de Madrid"></div>
+
+<button id="open-checks" class="float top" type="button">Prueba</button>
+<div id="legend" class="float legend"></div>
+<button id="open-add" class="float add" type="button" aria-label="Dar de alta un restaurante">+</button>
+<p id="notice" class="float notice" role="status" hidden></p>
+
+<section id="key-screen" class="sheet full" hidden>
+  <h1>Falta la clave de Google</h1>
+  <p>Pega aquí tu Maps Demo Key. Se guarda solo en este móvil.</p>
+  <form id="key-form">
+    <label for="key-input">Clave</label>
+    <input id="key-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…">
+    <p id="key-error" class="error" hidden></p>
+    <button class="primary" type="submit">Abrir el mapa</button>
+  </form>
+  <p><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Conseguir la clave en Google</a></p>
+</section>
+
+<section id="edit-sheet" class="sheet full" hidden>
+  <header><h2 id="edit-title">Nuevo restaurante</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <div id="search-block">
+    <label>Busca el restaurante en Google</label>
+    <div id="search-slot"></div>
+  </div>
+  <form id="edit-form" hidden novalidate>
+    <div id="edit-google"></div>
+    <p id="location-status" class="hint" role="status"></p>
+    <label for="f-name">Nombre, como lo llamáis vosotros</label>
+    <input id="f-name" autocomplete="off">
+    <fieldset><legend>Categoría, una o varias</legend><div id="f-cats" class="chips"></div></fieldset>
+    <fieldset><legend>Tipo de comida</legend><div id="f-food" class="chips"></div>
+      <input id="f-food-other" autocomplete="off" aria-label="Otro tipo de comida" placeholder="Escribe el tipo" hidden></fieldset>
+    <label for="f-link">Link de reserva (opcional)</label>
+    <input id="f-link" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off">
+    <fieldset><legend>¿Quién ha ido? Nadie: queda pendiente</legend><div id="f-who" class="chips"></div></fieldset>
+    <div id="f-visit" hidden>
+      <label for="f-date">Fecha de la visita</label>
+      <input id="f-date" type="date">
+      <div class="pair">
+        <div id="f-marc-box"><label for="f-marc">Nota de Marc</label><select id="f-marc"></select></div>
+        <div id="f-claudia-box"><label for="f-claudia">Nota de Claudia</label><select id="f-claudia"></select></div>
+      </div>
+    </div>
+    <p id="edit-error" class="error" role="alert" hidden></p>
+    <button class="primary" type="submit">Guardar</button>
+  </form>
+</section>
+
+<section id="card-sheet" class="sheet" hidden>
+  <header><h2 id="c-name"></h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <p id="c-kind" class="hint"></p>
+  <p id="c-state"></p>
+  <div id="c-scores" class="scores"></div>
+  <a id="c-link" class="primary" target="_blank" rel="noopener" hidden>Reservar</a>
+  <div id="c-google"></div>
+  <div class="pair"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
+</section>
+
+<section id="checks-sheet" class="sheet" hidden>
+  <header><h2>Resultado de la prueba</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <ul id="checks"></ul>
+  <details><summary>Mensajes de error</summary><pre id="log">Ninguno</pre></details>
+  <div class="pair"><button id="copy" type="button">Copiar resultado</button><button id="change-key" type="button">Cambiar clave</button></div>
+  <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

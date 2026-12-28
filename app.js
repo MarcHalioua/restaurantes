@@ -1,0 +1,419 @@
+'use strict';
+
+const MADRID = { lat: 40.4300, lng: -3.6950 };
+const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
+const FOODS = ['Española', 'Italiana', 'Japonesa', 'Mexicana', 'Asiática', 'Carne', 'Pescado', 'Hamburguesas'];
+const STORE = 'restaurantes-prueba-v1';
+const KEY = 'restaurantes-prueba-clave';
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Datos: solo en este móvil ---------- */
+
+let places = [];
+try { places = JSON.parse(localStorage.getItem(STORE)) || []; } catch { places = []; }
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(places));
+    return true;
+  } catch (e) {
+    report('No se ha podido guardar en el móvil: ' + e.message);
+    return false;
+  }
+}
+
+/* ---------- Resultado de la prueba ---------- */
+
+const checks = {
+  map: ['El mapa carga', null],
+  search: ['Se puede elegir una sugerencia', null],
+  location: ['La ubicación sale sola', null],
+  box: ['El recuadro de Google carga', null],
+  saved: ['El alta se guarda', null],
+};
+const errors = [];
+
+// Se conservan al recargar, para poder copiar el resultado al final.
+const CHECKS = 'restaurantes-prueba-resultado';
+try {
+  const stored = JSON.parse(localStorage.getItem(CHECKS)) || {};
+  for (const id in checks) if (id !== 'map' && id in stored) checks[id][1] = stored[id];
+} catch { /* sin resultados previos */ }
+
+function check(id, ok) {
+  checks[id][1] = ok;
+  try { localStorage.setItem(CHECKS, JSON.stringify(Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, v[1]])))); } catch { /* solo se pierde el resumen */ }
+  drawChecks();
+}
+
+function report(message) {
+  if (errors.length < 30 && !errors.includes(message)) errors.push(message);
+  drawChecks();
+}
+
+function drawChecks() {
+  $('checks').replaceChildren(...Object.values(checks).map(([label, ok]) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = ok === null ? 'Sin probar' : ok ? 'Funciona' : 'Falla';
+    b.className = ok === null ? '' : ok ? 'ok' : 'bad';
+    li.append(b, label);
+    return li;
+  }));
+  $('log').textContent = errors.join('\n\n') || 'Ninguno';
+}
+
+// Google explica sus fallos (clave, cuota, API sin activar) solo por consola.
+const consoleError = console.error;
+console.error = (...args) => { report(args.map(String).join(' ')); consoleError(...args); };
+addEventListener('error', (e) => report(e.message || 'Error al cargar un archivo'));
+addEventListener('unhandledrejection', (e) => report(String(e.reason)));
+
+/* ---------- Paneles ---------- */
+
+const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'checks-sheet'];
+function show(id) {
+  for (const s of sheets) $(s).hidden = s !== id;
+  if (id) $(id).scrollTop = 0;
+  if (id !== 'edit-sheet') $('edit-google').replaceChildren();
+  if (id !== 'card-sheet') $('c-google').replaceChildren();
+}
+for (const b of document.querySelectorAll('.close')) b.onclick = () => show(null);
+
+let noticeTimer;
+function notice(text) {
+  $('notice').textContent = text;
+  $('notice').hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 6000);
+}
+
+/* ---------- Iconos ---------- */
+
+function pin(state) {
+  const width = { pending: 0, one: 17, both: 34 }[state];
+  const shape = 'M17 42C7 30 2 24 2 16a15 15 0 0 1 30 0c0 8-5 14-15 26z';
+  const box = document.createElement('div');
+  // Texto fijo: aquí no entra ningún dato escrito por el usuario.
+  box.innerHTML = `<svg class="pin" viewBox="0 0 34 44" aria-hidden="true">
+    <path d="${shape}" fill="#fff"/>
+    <path d="${shape}" fill="#0f7a4f" style="clip-path:inset(0 ${34 - width}px 0 0)"/>
+    <path d="${shape}" fill="none" stroke="#0f5c3f" stroke-width="3"/></svg>`;
+  return box.firstElementChild;
+}
+
+const stateOf = (p) => ['pending', 'one', 'both'][p.who.length];
+const stateText = (p) => p.who.length === 2 ? 'Habéis ido los dos' : p.who.length ? `Solo ha ido ${p.who[0]}` : 'Pendiente';
+
+$('legend').append(...[['pending', 'Pendiente'], ['one', 'Uno'], ['both', 'Los dos']].map(([s, t]) => {
+  const span = document.createElement('span');
+  span.append(pin(s), t);
+  return span;
+}));
+
+/* ---------- Google ---------- */
+
+let map, Marker, searchBox;
+const markers = new Map();
+
+function loadGoogle(key) {
+  return new Promise((resolve, reject) => {
+    window.mapsReady = resolve;
+    const s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({
+      key, v: 'weekly', loading: 'async', callback: 'mapsReady', language: 'es', region: 'ES',
+    });
+    s.onerror = () => reject(new Error('No se ha podido cargar Google Maps. Comprueba la conexión.'));
+    document.head.append(s);
+  });
+}
+
+// Google llama a esta función cuando rechaza la clave.
+window.gm_authFailure = () => {
+  check('map', false);
+  $('key-error').textContent = 'Google ha rechazado esta clave. Revisa que esté completa y vuelve a pegarla.';
+  $('key-error').hidden = false;
+  show('key-screen');
+};
+
+async function start(key) {
+  show(null);
+  try {
+    await loadGoogle(key);
+    const [{ Map: GoogleMap }, { AdvancedMarkerElement }] = await Promise.all([
+      google.maps.importLibrary('maps'),
+      google.maps.importLibrary('marker'),
+      google.maps.importLibrary('places'),
+    ]);
+    Marker = AdvancedMarkerElement;
+    map = new GoogleMap($('map'), {
+      center: MADRID, zoom: 13, mapId: 'DEMO_MAP_ID',
+      disableDefaultUI: true, clickableIcons: false, gestureHandling: 'greedy',
+    });
+    map.addListener('tilesloaded', () => { if (checks.map[1] === null) check('map', true); });
+    places.forEach(drawMarker);
+    createSearch();
+  } catch (e) {
+    check('map', false);
+    report(String(e));
+    notice(e.message);
+  }
+}
+
+function drawMarker(p) {
+  markers.get(p.id)?.remove();
+  const m = new Marker({ map, position: p.location, title: p.name, content: pin(stateOf(p)), gmpClickable: true });
+  m.addEventListener('gmp-click', () => openCard(p.id));
+  markers.set(p.id, m);
+}
+
+function createSearch() {
+  searchBox = document.createElement('gmp-basic-place-autocomplete');
+  searchBox.includedRegionCodes = ['es'];
+  searchBox.locationBias = { center: MADRID, radius: 30000 };
+  searchBox.placeholder = 'Nombre del restaurante';
+  searchBox.addEventListener('gmp-select', (e) => { check('search', true); choose(e.place.id); });
+  searchBox.addEventListener('gmp-error', () => { check('search', false); report('El buscador de Google ha devuelto un error.'); });
+  $('search-slot').replaceChildren(searchBox);
+}
+
+// Recuadro oficial de Google, sin fotos. Al cargar entrega también la ubicación.
+function googleBox(slot, placeId, parts, onLocation) {
+  const box = document.createElement('gmp-place-details');
+  const request = document.createElement('gmp-place-details-place-request');
+  request.setAttribute('place', placeId);
+  box.append(request, ...parts.map((t) => document.createElement('gmp-place-' + t)));
+  box.addEventListener('gmp-load', () => {
+    check('box', true);
+    const l = box.place?.location;
+    onLocation(l ? { lat: l.lat(), lng: l.lng() } : null);
+  });
+  box.addEventListener('gmp-error', () => {
+    check('box', false);
+    report('El recuadro de Google ha devuelto un error.');
+    onLocation(null);
+  });
+  slot.replaceChildren(box);
+}
+
+/* ---------- Alta y edición ---------- */
+
+let draft = null;
+
+function chips(slot, options, selected, multiple, onChange) {
+  slot.replaceChildren(...options.map((text) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.setAttribute('aria-pressed', selected.includes(text));
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      if (!multiple) for (const other of slot.children) other.setAttribute('aria-pressed', false);
+      b.setAttribute('aria-pressed', on);
+      onChange([...slot.children].filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent));
+    };
+    return b;
+  }));
+}
+
+const number = (n) => String(n).replace('.', ',');
+
+for (const id of ['f-marc', 'f-claudia']) {
+  $(id).append(new Option('Sin nota', ''));
+  for (let n = 10; n >= 0; n -= 0.5) $(id).append(new Option(number(n), n));
+}
+
+function today() {
+  const d = new Date();
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function fillForm(p) {
+  draft = structuredClone(p);
+  $('f-name').value = p.name;
+  $('f-link').value = p.link;
+  $('f-date').value = p.date || today();
+  $('f-marc').value = p.scores.Marc ?? '';
+  $('f-claudia').value = p.scores.Claudia ?? '';
+  chips($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
+  const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean);
+  $('f-food-other').hidden = true;
+  $('f-food-other').value = '';
+  chips($('f-food'), [...foods, 'Otro'], [p.food], false, ([v]) => {
+    draft.food = v || '';
+    $('f-food-other').hidden = v !== 'Otro';
+  });
+  const showVisit = () => {
+    $('f-visit').hidden = !draft.who.length;
+    $('f-marc-box').hidden = !draft.who.includes('Marc');
+    $('f-claudia-box').hidden = !draft.who.includes('Claudia');
+  };
+  chips($('f-who'), ['Marc', 'Claudia'], p.who, true, (v) => { draft.who = v; showVisit(); });
+  showVisit();
+  $('edit-error').hidden = true;
+  $('edit-form').hidden = false;
+}
+
+function openAdd() {
+  if (!searchBox) return notice('El mapa todavía no ha cargado.');
+  draft = null;
+  show('edit-sheet');
+  $('edit-title').textContent = 'Nuevo restaurante';
+  $('search-block').hidden = false;
+  $('edit-form').hidden = true;
+}
+
+function choose(placeId) {
+  const existing = places.find((p) => p.id === placeId);
+  if (existing) {
+    openCard(existing.id);
+    return notice('Este restaurante ya lo teníais dado de alta.');
+  }
+  fillForm({ id: placeId, name: '', categories: [], food: '', link: '', who: [], date: '', scores: {}, location: null });
+  $('location-status').textContent = 'Buscando la ubicación…';
+  const current = draft;
+  googleBox($('edit-google'), placeId, ['name', 'address', 'rating'], (location) => {
+    if (draft !== current) return;
+    current.location = location;
+    current.locatedAt = Date.now();
+    check('location', Boolean(location));
+    $('location-status').textContent = location
+      ? 'Ubicación encontrada. No tienes que escribirla.'
+      : 'Google no ha dado la ubicación de este sitio.';
+  });
+}
+
+function openEdit(p) {
+  show('edit-sheet');
+  $('edit-title').textContent = 'Editar';
+  $('search-block').hidden = true;
+  $('location-status').textContent = '';
+  fillForm(p);
+}
+
+function cleanLink(text) {
+  if (!text.trim()) return '';
+  try {
+    const url = new URL(/^https?:\/\//i.test(text.trim()) ? text.trim() : 'https://' + text.trim());
+    return url.hostname.includes('.') ? url.href : null;
+  } catch { return null; }
+}
+
+$('edit-form').onsubmit = (e) => {
+  e.preventDefault();
+  const food = draft.food === 'Otro' ? $('f-food-other').value.trim() : draft.food;
+  const link = cleanLink($('f-link').value);
+  const name = $('f-name').value.trim();
+  const problem = !name ? 'Escribe el nombre.'
+    : !draft.categories.length ? 'Elige al menos una categoría.'
+    : !food ? 'Elige el tipo de comida.'
+    : link === null ? 'El link de reserva no parece una dirección web.'
+    : draft.who.length && !$('f-date').value ? 'Pon la fecha de la visita.'
+    : !draft.location ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : '';
+  $('edit-error').textContent = problem;
+  $('edit-error').hidden = !problem;
+  if (problem) return;
+
+  const scores = {};
+  for (const [who, id] of [['Marc', 'f-marc'], ['Claudia', 'f-claudia']]) {
+    if (draft.who.includes(who) && $(id).value !== '') scores[who] = Number($(id).value);
+  }
+  const p = { ...draft, name, food, link, scores, date: draft.who.length ? $('f-date').value : '' };
+  const before = places;
+  places = [...places.filter((x) => x.id !== p.id), p];
+  if (!save()) {
+    places = before;
+    check('saved', false);
+    $('edit-error').textContent = 'No se ha podido guardar en este móvil.';
+    $('edit-error').hidden = false;
+    return;
+  }
+  check('saved', true);
+  drawMarker(p);
+  document.activeElement?.blur();
+  show(null);
+  map.panTo(p.location);
+  map.setZoom(Math.max(map.getZoom(), 15));
+  notice(`${p.name}: guardado. Toca su icono para ver la ficha.`);
+};
+
+/* ---------- Ficha ---------- */
+
+let openId = null;
+
+function openCard(id) {
+  const p = places.find((x) => x.id === id);
+  if (!p) return;
+  openId = id;
+  show('card-sheet');
+  $('c-name').textContent = p.name;
+  $('c-kind').textContent = `${p.categories.join(', ')} · ${p.food}`;
+  $('c-state').textContent = stateText(p) + (p.date ? `, ${p.date.split('-').reverse().join('/')}` : '');
+  const { Marc, Claudia } = p.scores;
+  const joint = Marc !== undefined && Claudia !== undefined ? (Marc + Claudia) / 2 : undefined;
+  $('c-scores').replaceChildren(...[['Marc', Marc], ['Claudia', Claudia], ['Conjunta', joint]].map(([label, n]) => {
+    const d = document.createElement('div');
+    const b = document.createElement('b');
+    b.textContent = n === undefined ? '–' : number(n);
+    d.append(b, label);
+    return d;
+  }));
+  $('c-link').hidden = !p.link;
+  if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
+  $('c-delete').textContent = 'Borrar';
+  delete $('c-delete').dataset.sure;
+  // Google solo deja guardar las coordenadas 30 días: se renuevan al abrir la ficha.
+  googleBox($('c-google'), p.id, ['rating', 'price', 'website'], (location) => {
+    const stored = places.find((x) => x.id === id);
+    if (!location || !stored) return;
+    stored.location = location;
+    stored.locatedAt = Date.now();
+    save();
+    drawMarker(stored);
+  });
+}
+
+$('c-edit').onclick = () => openEdit(places.find((p) => p.id === openId));
+$('c-delete').onclick = () => {
+  const b = $('c-delete');
+  if (!b.dataset.sure) {
+    b.dataset.sure = '1';
+    b.textContent = 'Sí, borrar';
+    return;
+  }
+  places = places.filter((p) => p.id !== openId);
+  save();
+  markers.get(openId)?.remove();
+  markers.delete(openId);
+  show(null);
+  notice('Restaurante borrado.');
+};
+
+/* ---------- Arranque ---------- */
+
+$('open-add').onclick = openAdd;
+$('open-checks').onclick = () => show('checks-sheet');
+$('change-key').onclick = () => { $('key-error').hidden = true; show('key-screen'); };
+$('copy').onclick = async () => {
+  const lines = Object.values(checks).map(([label, ok]) => `${label}: ${ok === null ? 'sin probar' : ok ? 'funciona' : 'falla'}`);
+  // La clave no debe salir del móvil aunque Google la repita en un error.
+  const key = localStorage.getItem(KEY);
+  let text = [...lines, `Modo app: ${navigator.standalone ? 'sí' : 'no'}`, navigator.userAgent, ...errors].join('\n');
+  if (key) text = text.replaceAll(key, '[clave]');
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy').textContent = 'Copiado';
+  } catch { $('copy').textContent = 'No se ha podido copiar'; }
+};
+$('key-form').onsubmit = (e) => {
+  e.preventDefault();
+  const key = $('key-input').value.trim();
+  if (!key) return;
+  try { localStorage.setItem(KEY, key); } catch (err) { return report(String(err)); }
+  // Google Maps solo se puede cargar una vez por página.
+  location.reload();
+};
+
+drawChecks();
+const savedKey = localStorage.getItem(KEY);
+if (savedKey) start(savedKey); else show('key-screen');
