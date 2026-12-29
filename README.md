@@ -8,3 +8,5 @@ Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de com
 - Al publicar, sube el número `?v=` de `app.js`, `mapa.js` y `style.css` en `index.html`. La app lo compara al abrirse y se actualiza sola.
 - Los datos del mapa están en `mapa/*.json` y se generan con `mapa/generar.py` (instrucciones al principio del archivo). Al cambiarlos, sube `DATOS` en `mapa.js`.
 - Datos del mapa: © OpenStreetMap contributors, Overture Maps Foundation, licencia ODbL. El crédito sale al abrir el mapa, se oculta a los cinco segundos o al mover o tocar el mapa, y queda en «Sobre el mapa» (la leyenda). La licencia exige las dos cosas: no quitar ninguna.
+- `mapa/suelo.webp` es el fondo de Restaurantes: el mismo mapa, sin nombres ni iconos. Si cambian los colores o las calles del mapa, hay que volver a capturarlo (centro -3.698, 40.4285, zoom 14.1, 1100 x 620 a doble resolución).
+- Diseño acordado: sin fotos ni dibujos de comida en ninguna pantalla.

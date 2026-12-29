@@ -106,8 +106,8 @@ for (const b of document.querySelectorAll('.close')) b.onclick = () => {
 
 function drawView() {
   const inList = view === 'list';
-  if (inList) drawList();
   $('list').hidden = !inList;
+  if (inList) drawList(); // con la lista a la vista: necesita medir los nombres
   document.body.classList.toggle('listing', inList);
   // La lista tapa el mapa y sus botones: tampoco deben recibir el foco.
   for (const id of ['map-frame', 'open-checks', 'update', 'legend']) $(id).inert = inList;
@@ -128,7 +128,7 @@ function drawTabs(id) {
 function goTab(to) {
   const fromAdd = !$('edit-sheet').hidden;
   if (!fromAdd && view === to) {
-    if (to === 'list') $('list-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+    if (to === 'list') pageTop();
     return;
   }
   if (fromAdd) {
@@ -188,56 +188,172 @@ const byText = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 
 // La conjunta solo existe con las dos notas. Con una, se dice de quién es.
 function scoreOf({ who, scores: { Marc, Claudia } }) {
-  if (Marc !== undefined && Claudia !== undefined) return [(Marc + Claudia) / 2, 'Conjunta'];
-  if (Marc !== undefined) return [Marc, 'Solo Marc'];
-  if (Claudia !== undefined) return [Claudia, 'Solo Claudia'];
+  if (Marc !== undefined && Claudia !== undefined) return [(Marc + Claudia) / 2, ''];
+  if (Marc !== undefined) return [Marc, 'Marc'];
+  if (Claudia !== undefined) return [Claudia, 'Claudia'];
   return [undefined, who.length ? 'Sin nota' : 'Pendiente'];
 }
 
+const el = (tag, className, ...content) => {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  e.append(...content);
+  return e;
+};
+const button = (onclick, className, ...content) => Object.assign(el('button', className, ...content), { type: 'button', onclick });
+
 function listRow(p) {
-  const el = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
   const [n, label] = scoreOf(p);
-  const row = el('button', 'row');
-  row.type = 'button';
-  row.dataset.id = p.id;
-  const text = el('span', 'what');
-  text.append(el('b', '', p.name), el('span', '', p.categories.join(', ')));
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
-  score.append(el('span', '', label));
-  row.append(pin(stateOf(p)), text, score);
-  row.setAttribute('aria-label', [p.name, p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${number(n)}, ${label}`].filter(Boolean).join('. '));
-  row.onclick = () => openCard(p.id);
-  const li = document.createElement('li');
-  li.append(row);
-  return li;
+  if (label) score.append(el('span', '', label));
+  const row = button(() => openCard(p.id), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), el('span', '', p.categories.join(', '))), score);
+  row.dataset.id = p.id;
+  row.setAttribute('aria-label', [p.name, p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
+  return el('li', '', row);
 }
 
-function drawList() {
-  // «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo grupo.
+// «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo.
+const foodOf = (p) => p.food || 'Sin tipo';
+function groupByFood() {
   const groups = new Map();
   for (const p of places) {
-    const food = p.food || 'Sin tipo';
-    const key = plain(food);
-    if (!groups.has(key)) groups.set(key, { food: food[0].toUpperCase() + food.slice(1), items: [] });
+    const food = foodOf(p), key = plain(food);
+    if (!groups.has(key)) groups.set(key, { key, food: food[0].toUpperCase() + food.slice(1), items: [] });
     groups.get(key).items.push(p);
   }
-  const pending = places.filter((p) => !p.who.length).length;
-  $('list-count').textContent = places.length
-    ? `${places.length} ${places.length === 1 ? 'restaurante' : 'restaurantes'}, ${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}`
-    : 'Todavía no hay restaurantes. Pulsa + para añadir el primero.';
-  $('list-groups').replaceChildren(...[...groups.values()].sort((a, b) => byText(a.food, b.food)).map(({ food, items }) => {
-    const group = document.createElement('section');
-    const title = document.createElement('h2');
-    const count = document.createElement('span');
-    count.textContent = items.length;
-    title.append(food, count);
-    const ul = document.createElement('ul');
-    ul.append(...items.sort((a, b) => byText(a.name, b.name)).map(listRow));
-    group.append(title, ul);
-    return group;
-  }));
+  for (const g of groups.values()) g.items.sort((a, b) => byText(a.name, b.name));
+  return [...groups.values()].sort((a, b) => byText(a.food, b.food));
 }
+
+function countText({ items }) {
+  const pending = items.filter((p) => !p.who.length).length;
+  if (items.length === 1) return pending ? '1 restaurante, pendiente' : '1 restaurante';
+  return `${items.length} restaurantes${pending ? `, ${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}` : ''}`;
+}
+
+// Una página por tipo de comida. `list` guarda lo que hace falta para moverlas.
+const FOOD = 'vista-tipo';
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const list = { groups: [], pages: [], rows: [], names: [], left: [], width: 0, now: -1, frame: 0 };
+let food = '';
+try { food = sessionStorage.getItem(FOOD) || ''; } catch { /* se abre en el primero */ }
+
+function drawList() {
+  const scrolled = new Map(list.groups.map((g, i) => [g.key, list.pages[i].scrollTop]));
+  const before = Math.max(list.now, 0);
+  list.groups = groupByFood();
+  list.pages = list.groups.map((g) => {
+    const page = el('section', 'page', el('ul', '', ...g.items.map(listRow)));
+    page.setAttribute('aria-label', g.food);
+    page.onscroll = askMove;
+    return page;
+  });
+  list.rows = list.pages.map((p) => [...p.querySelectorAll('li')].slice(0, 10));
+  list.names = list.groups.map((g, i) => button(() => (i === list.now ? pageTop() : goPage(i, true)), '', g.food));
+  $('pages').replaceChildren(...list.pages);
+  $('titles').replaceChildren(...list.names);
+  $('index-list').replaceChildren(...list.groups.map((g, i) => el('li', '', button(() => {
+    list.pages[i].scrollTop = 0;
+    goPage(i);
+    toggleIndex(false);
+  }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
+  $('list-empty').hidden = places.length > 0;
+  $('list-count').hidden = !places.length;
+  $('open-index').hidden = list.groups.length < 2;
+  list.now = -1;
+  if (!places.length) return;
+  list.pages.forEach((p, i) => { p.scrollTop = scrolled.get(list.groups[i].key) || 0; });
+  // Si el tipo en el que estaba ha desaparecido, se queda en el que ocupa su sitio.
+  const same = list.groups.findIndex((g) => g.key === food);
+  measureList(same >= 0 ? same : Math.min(before, list.groups.length - 1));
+}
+
+function measureList(page) {
+  const width = $('pages').clientWidth;
+  if (!width || !list.names.length) return;
+  list.width = width;
+  for (const n of list.names) {
+    n.style.fontSize = n.style.maxWidth = '';
+    const fit = (width - 48) / n.offsetWidth;
+    if (fit < 1) {
+      n.style.fontSize = `${Math.max(30, Math.floor(54 * fit))}px`;
+      n.style.maxWidth = `${width - 48}px`;
+    }
+  }
+  list.left = list.names.map((n) => n.offsetLeft);
+  goPage(page);
+  moveList();
+}
+
+const goPage = (i, smooth) => $('pages').scrollTo({ left: i * list.width, behavior: smooth && !calm.matches ? 'smooth' : 'instant' });
+const pageTop = () => list.pages[list.now]?.scrollTo({ top: 0, behavior: calm.matches ? 'instant' : 'smooth' });
+
+function showInList(id) {
+  const page = list.groups.findIndex((g) => g.items.some((p) => p.id === id));
+  if (page < 0) return;
+  goPage(page);
+  [...list.pages[page].querySelectorAll('.row')].find((r) => r.dataset.id === id).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  moveList();
+}
+
+function askMove() { list.frame ||= requestAnimationFrame(moveList); }
+
+// Todo sale de la posición del dedo: los nombres, las filas y las calles del
+// fondo avanzan a distinto ritmo, y el nombre encoge al bajar por la página.
+function moveList() {
+  list.frame = 0;
+  const last = list.pages.length - 1;
+  if (!list.width || last < 0) return;
+  const clamp = (n, low = 0, high = 1) => Math.max(low, Math.min(high, n));
+  const mix = (a, b, f) => a + (b - a) * f;
+  const x = clamp($('pages').scrollLeft / list.width, 0, last);
+  const i = Math.floor(x), j = Math.min(i + 1, last), near = Math.round(x);
+  const shrunk = (n) => clamp(list.pages[n].scrollTop / 96);
+  const c = mix(shrunk(i), shrunk(j), x - i), size = 1 - c * .48;
+  $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 22}px) scale(${size})`;
+  list.names.forEach((n, k) => {
+    n.style.opacity = k < x - .99 ? 0 : mix(1, k > x ? .14 * (1 - c) : 0, Math.min(1, Math.abs(k - x)));
+  });
+  const count = $('list-count');
+  count.style.opacity = clamp(1 - c * 2.4) * clamp(1 - Math.abs(x - near) * 3.2);
+  count.style.transform = `translateY(${-c * 40}px)`;
+  if (near !== list.now) {
+    list.now = near;
+    food = list.groups[near].key;
+    try { sessionStorage.setItem(FOOD, food); } catch { /* solo se pierde el recuerdo */ }
+    count.textContent = countText(list.groups[near]);
+    [...$('index-list').children].forEach((li, k) => li.firstChild.toggleAttribute('aria-current', k === near));
+    list.names.forEach((n, k) => { n.tabIndex = Math.abs(k - near) > 1 ? -1 : 0; });
+  }
+  if (calm.matches) return;
+  $('ground').style.transform = `translate(${-x * Math.min(58, Math.max(0, 1100 - list.width) / Math.max(last, 1))}px,${-c * 40}px)`;
+  for (const k of new Set([i - 1, i, j, j + 1])) {
+    const p = clamp(k - x, -1, 1);
+    list.rows[k]?.forEach((li, n) => {
+      li.style.transform = p ? `translateX(${p * n * 13}px)` : '';
+      li.style.opacity = p ? 1 - Math.abs(p) * .7 : '';
+    });
+  }
+}
+
+$('pages').addEventListener('scroll', askMove, { passive: true });
+// Al girar o cambiar de tamaño se conserva el tipo que se estaba viendo.
+new ResizeObserver(() => {
+  if ($('pages').clientWidth && $('pages').clientWidth !== list.width) measureList(Math.max(list.now, 0));
+}).observe($('pages'));
+
+function toggleIndex(open) {
+  $('index').inert = !open;
+  $('list').inert = $('tabs').inert = open;
+  if (open) {
+    $('index-list').children[list.now]?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    $('close-index').focus({ preventScroll: true });
+  } else $('open-index').focus({ preventScroll: true });
+}
+$('open-index').onclick = () => toggleIndex(true);
+$('close-index').onclick = () => toggleIndex(false);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('index').inert) toggleIndex(false); });
 
 /* ---------- Mapa ---------- */
 
@@ -535,7 +651,7 @@ $('edit-form').onsubmit = (e) => {
   document.activeElement?.blur();
   show(null);
   map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
-  if (view === 'list') [...document.querySelectorAll('.row')].find((r) => r.dataset.id === p.id)?.scrollIntoView({ block: 'center' });
+  if (view === 'list') showInList(p.id);
   notice(`${p.name}: guardado. ${view === 'list' ? 'Tócalo' : 'Toca su icono'} para ver la ficha.`);
 };
 
@@ -668,7 +784,7 @@ $('update').onclick = async () => {
 async function checkForUpdate() {
   if (document.hidden) return;
   const latest = await latestVersion();
-  if (!adding && sheets.every((s) => $(s).hidden)) autoUpdate(latest);
+  if (!adding && $('index').inert && sheets.every((s) => $(s).hidden)) autoUpdate(latest);
   else if (latest && latest !== VERSION) waiting = latest;
 }
 setInterval(checkForUpdate, 60000);
