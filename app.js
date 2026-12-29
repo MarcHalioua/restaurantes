@@ -108,7 +108,7 @@ function drawTabs(id) {
   $(inAdd ? 'tab-add' : 'tab-map').setAttribute('aria-current', 'page');
   const half = adding && !inAdd;
   $('tab-add').classList.toggle('half', half);
-  if (half) $('tab-add').setAttribute('aria-label', 'Añadir, alta a medias'); else $('tab-add').removeAttribute('aria-label');
+  $('tab-add').setAttribute('aria-label', half ? 'Añadir, alta a medias' : 'Añadir');
 }
 
 $('tab-map').onclick = () => {
@@ -116,7 +116,7 @@ $('tab-map').onclick = () => {
   document.activeElement?.blur();
   adding = Boolean(draft || $('f-name').value.trim());
   show(null);
-  if (adding) notice('El alta se queda a medias. Pulsa Añadir para seguir.');
+  if (adding) notice('El alta se queda a medias. Pulsa + para seguir.');
 };
 $('tab-list').onclick = () => notice('La lista todavía no está disponible.');
 $('tab-add').onclick = () => {
