@@ -97,10 +97,21 @@ function show(id) {
   drawTabs(id);
   if (!id && !adding && waiting) autoUpdate(waiting);
 }
-for (const b of document.querySelectorAll('.close')) b.onclick = () => {
-  if (!$('edit-sheet').hidden) adding = false;
+for (const b of document.querySelectorAll('.close')) b.onclick = () => show(null);
+
+// Un alta empezada no se pierde de un toque: el primero pregunta, el segundo descarta.
+const askDiscard = $('edit-close').firstElementChild;
+function setAsking(on) {
+  askDiscard.hidden = !on;
+  $('edit-close').setAttribute('aria-label', on ? 'Descartar el alta' : 'Cerrar');
+}
+$('edit-close').onclick = () => {
+  if (adding && askDiscard.hidden && (draft || $('f-name').value.trim())) return setAsking(true);
+  setAsking(false);
+  adding = false;
   show(null);
 };
+document.addEventListener('pointerdown', (e) => { if (!$('edit-close').contains(e.target)) setAsking(false); });
 
 /* ---------- Barra de navegación ---------- */
 
@@ -547,6 +558,21 @@ function searchGoogle(text) {
   $('search-slot').replaceChildren(search);
 }
 
+// Un nombre largo encoge hasta caber. Por debajo de 24 px, se desplaza.
+const pen = document.createElement('canvas').getContext('2d');
+function drawName() {
+  const input = $('f-name'), text = input.value;
+  $('f-search').disabled = !text.trim();
+  input.style.fontSize = '';
+  if (!text || !input.clientWidth) return;
+  pen.font = '300 57px Jost';
+  const width = pen.measureText(text).width - text.length * 57 * .035;
+  input.style.fontSize = `${Math.max(24, Math.min(57, Math.floor(57 * (input.clientWidth - 6) / width)))}px`;
+}
+$('f-name').addEventListener('input', () => { setAsking(false); drawName(); });
+new ResizeObserver(drawName).observe($('search-form'));
+document.fonts?.addEventListener('loadingdone', drawName);
+
 $('search-form').onsubmit = (e) => {
   e.preventDefault();
   const text = $('f-name').value.trim();
@@ -644,6 +670,7 @@ function openAdd() {
   $('search-status').textContent = '';
   $('search-slot').replaceChildren();
   $('edit-form').hidden = true;
+  drawName();
   $('f-name').focus();
 }
 
@@ -687,6 +714,7 @@ function openEdit(p) {
   $('edit-title').textContent = 'Editar';
   $('f-search').hidden = true;
   $('f-name').value = p.name;
+  drawName();
   $('search-status').textContent = '';
   $('search-slot').replaceChildren();
   $('location-status').textContent = '';

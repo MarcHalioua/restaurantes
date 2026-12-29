@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -57,11 +57,13 @@
   <p><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Conseguir la clave en Google</a></p>
 </section>
 
-<section id="edit-sheet" class="sheet full" hidden>
-  <header><h2 id="edit-title">Nuevo restaurante</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
+<section id="edit-sheet" class="sheet full" aria-labelledby="edit-title" hidden>
+  <div class="streets"></div>
+  <header><h2 id="edit-title">Nuevo restaurante</h2><button id="edit-close" type="button" aria-label="Cerrar"><b hidden>¿Descartar?</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
   <form id="search-form" novalidate>
-    <label for="f-name">Nombre</label>
-    <div class="search"><input id="f-name" type="text" enterkeyhint="search" autocapitalize="words" autocorrect="off" autocomplete="off"><button id="f-search" type="submit">Buscar</button></div>
+    <input id="f-name" type="text" aria-label="Nombre del restaurante" placeholder="Nombre" enterkeyhint="search" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false">
+    <i id="f-caret"></i>
+    <button id="f-search" type="submit" disabled>Buscar</button>
     <p id="search-status" class="hint" role="status"></p>
     <div id="search-slot"></div>
   </form>
@@ -114,8 +116,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=21"></script>
-<script src="ejemplos.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="mapa.js?v=22"></script>
+<script src="ejemplos.js?v=22"></script>
+<script src="app.js?v=22"></script>
 </body>
 </html>

@@ -97,9 +97,29 @@ legend{margin-top:0}
 .sheet.full{top:0;max-height:none;border-radius:0;padding-top:calc(18px + env(safe-area-inset-top))}
 /* En el alta la barra sigue a la vista: el formulario y los avisos le dejan sitio. */
 .credit-off .notice{bottom:calc(var(--bar) + 8px)}
-.adding::after{content:"";position:fixed;z-index:2;inset:auto 0 0;height:calc(var(--bar) + 20px);background:linear-gradient(#fff0,#fff 45%);pointer-events:none}
-.adding .tabs{background:var(--bg)}
+.adding::after{content:"";position:fixed;z-index:2;inset:auto 0 0;height:calc(var(--bar) + 20px);background:linear-gradient(#ebf0ec00,var(--tint) 45%);pointer-events:none}
+/* Alta y edición: el nombre se escribe donde Restaurantes pone el tipo de comida. */
+#edit-sheet{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
 .adding #edit-sheet{padding-bottom:calc(var(--bar) + 24px)}
+/* Encuadre propio: en el de Restaurantes, detrás de la cruz cae una manzana sin
+   calles y parecía que la cruz las tapaba. Va anclado a la derecha, como ella. */
+.streets{position:absolute;z-index:-1;inset:0 0 auto;height:calc(335px + env(safe-area-inset-top));background:linear-gradient(#ebf0ec00,#ebf0ec4d 42%,var(--tint)),url(mapa/suelo.webp) right -110px top/1100px 620px no-repeat}
+#edit-sheet>header{align-items:center}
+#edit-title{padding:0;font:400 21px/44px Jost,-apple-system,system-ui,sans-serif;color:var(--soft)}
+#edit-close{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:none;font:400 21px/1 Jost,-apple-system,system-ui,sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#edit-close b{font-weight:400;color:var(--deep)}
+#edit-close svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
+#edit-close:active,#f-search:active{opacity:.5}
+#search-form{position:relative}
+#f-name{display:block;height:76px;margin-top:8px;padding:0;border:0;border-radius:0;background:none;outline:0;caret-color:var(--deep);font:300 57px/1.2 Jost,-apple-system,system-ui,sans-serif;letter-spacing:-.035em}
+#f-name::placeholder{color:#75827b;opacity:1}
+/* Con el campo vacío y sin teclado, un cursor dibujado dice dónde se escribe. */
+#f-caret{position:absolute;top:11px;left:-6px;width:2px;height:54px;border-radius:1px;background:var(--deep);animation:blink 1.1s steps(1) infinite;pointer-events:none}
+#f-name:focus~#f-caret,#f-name:not(:placeholder-shown)~#f-caret{display:none}
+@keyframes blink{50%{opacity:0}}
+#f-search{display:block;min-height:44px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font:300 25px/44px Jost,-apple-system,system-ui,sans-serif;letter-spacing:-.02em;-webkit-tap-highlight-color:transparent;transition:opacity .2s,visibility .2s}
+#f-search:disabled{opacity:0;visibility:hidden}
+@media(prefers-reduced-motion:reduce){#f-caret{animation:none}#f-search{transition:none}}
 .adding .notice{z-index:3;bottom:calc(var(--bar) + 12px)}
 .sheet>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .sheet>header h2{padding-top:8px}
@@ -115,9 +135,6 @@ legend{margin-top:0}
 .scores div{background:var(--tint);border-radius:12px;padding:10px 4px;font-size:13px;color:var(--soft)}
 .scores b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
 gmp-place-details{display:block;width:100%;margin-top:16px;border:1px solid var(--line);border-radius:12px;color-scheme:light}
-.search{display:grid;grid-template-columns:1fr auto;gap:8px}
-#f-search{background:var(--deep);border-color:var(--deep);color:#fff}
-.search:has(#f-search[hidden]){grid-template-columns:1fr}
 gmp-place-search{display:block;width:100%;color-scheme:light;border:1px solid var(--line);border-radius:12px}
 #checks{list-style:none;margin:12px 0;padding:0}
 #checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
