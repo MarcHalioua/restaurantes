@@ -29,9 +29,11 @@ legend{margin-top:0}
 #open-info svg path{stroke-width:1.6}
 #open-info:active{opacity:.5}
 /* El iPhone difumina lo que hay bajo la hora hasta 36 px por debajo de la zona segura, y
-   lo pinta encima de la página: el logo y la ⓘ empiezan más abajo. El logo no recibe toques. */
-#logo{position:fixed;top:calc(39px + env(safe-area-inset-top));left:20px;pointer-events:none;filter:drop-shadow(0 0 2px var(--tint)) drop-shadow(0 0 3px var(--tint));transition:opacity .2s}
+   lo pinta encima de la página: el logo y la ⓘ empiezan más abajo. El logo no recibe toques. Está en las tres
+   pestañas, siempre en el mismo sitio, para que no salte al cambiar. */
+.logo{position:absolute;top:calc(39px + env(safe-area-inset-top));left:20px;pointer-events:none;filter:drop-shadow(0 0 2px var(--tint)) drop-shadow(0 0 3px var(--tint));transition:opacity .2s}
 #logo.off{opacity:0}
+#edit-sheet .logo{display:none}
 /* Cápsula flotante. --low: hueco bajo ella. --bar: todo lo que ocupa abajo. */
 .tabs{left:50%;bottom:var(--low);transform:translateX(-50%);z-index:3;display:flex;padding:5px;border-radius:32px;background:#fbfdfbb8;-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:0 8px 28px #10302424,0 1px 4px #10302414,inset 0 0 0 .5px #ffffffd9}
 .tabs button{position:relative;display:grid;place-items:center;width:72px;height:52px;padding:0;border:0;border-radius:26px;background:none;color:#4d5852;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
@@ -46,10 +48,10 @@ legend{margin-top:0}
 #list{position:fixed;z-index:1;inset:0;overflow:hidden;overflow:clip;background:var(--tint);animation:appear .3s}
 @keyframes appear{from{opacity:0}}
 #ground{position:absolute;top:0;left:0;width:1100px;height:520px;background:url(mapa/suelo.webp) 0 0/1100px 620px;will-change:transform}
-#ground-fade{position:absolute;inset:0;background:linear-gradient(#ebf0ec00,#ebf0ec4d calc(var(--safe) + 140px),var(--tint) calc(var(--safe) + 335px))}
-#pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 56px),#000 calc(var(--safe) + 92px));-webkit-mask:var(--mask);mask:var(--mask)}
+#ground-fade{position:absolute;inset:0;background:linear-gradient(#ebf0ec00,#ebf0ec4d calc(var(--safe) + 200px),var(--tint) calc(var(--safe) + 395px))}
+#pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 142px),#000 calc(var(--safe) + 178px));-webkit-mask:var(--mask);mask:var(--mask)}
 #pages::-webkit-scrollbar,.page::-webkit-scrollbar,#index ul::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(var(--safe) + 164px) 24px calc(var(--bar) + 36px)}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(var(--safe) + 230px) 24px calc(var(--bar) + 36px)}
 #pages{-webkit-user-select:none;user-select:none}
 #pages.dragging{scroll-snap-type:none;cursor:grabbing}
 .drop{display:block;margin:28px auto 0;padding:0 16px;border:0;background:none;color:var(--deep);font-size:15px;font-weight:500}
@@ -57,13 +59,13 @@ legend{margin-top:0}
 /* Solo para VoiceOver: el título de la pantalla y el tipo que se está viendo. */
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* La escala: una rayita por tipo, y la verde sigue al dedo. */
-#open-index{position:absolute;z-index:2;top:calc(12px + var(--safe));right:16px;display:flex;align-items:center;justify-content:flex-end;min-width:44px;height:44px;min-height:44px;padding:0 8px;border:0;border-radius:4px;background:none;-webkit-tap-highlight-color:transparent}
+#open-index{position:absolute;z-index:2;top:calc(45px + var(--safe));right:16px;display:flex;align-items:center;justify-content:flex-end;min-width:44px;height:44px;min-height:44px;padding:0 8px;border:0;border-radius:4px;background:none;-webkit-tap-highlight-color:transparent}
 #open-index:active{opacity:.5}
 #open-index i{flex:none;width:2px;height:11px;border-radius:1px;background:#97a59d}
 /* Los nombres forman una sola línea que se desplaza: el siguiente asoma. */
-#titles{position:absolute;top:calc(var(--safe) + 64px);left:24px;display:flex;align-items:baseline;gap:28px;white-space:nowrap;pointer-events:none;transform-origin:0 0;will-change:transform}
+#titles{position:absolute;top:calc(var(--safe) + 130px);left:24px;display:flex;align-items:baseline;gap:28px;white-space:nowrap;pointer-events:none;transform-origin:0 0;will-change:transform}
 #titles button{flex:none;min-height:0;padding:0 0 12px;border:0;border-radius:4px;background:none;overflow:hidden;text-overflow:ellipsis;font-size:57px;font-weight:300;line-height:64px;letter-spacing:-.035em;-webkit-tap-highlight-color:transparent}
-#list-empty{position:absolute;top:calc(var(--safe) + 96px);left:24px;right:24px;margin:0;font-size:30px;font-weight:300;line-height:1.2;letter-spacing:-.02em}
+#list-empty{position:absolute;top:calc(var(--safe) + 142px);left:24px;right:24px;margin:0;font-size:30px;font-weight:300;line-height:1.2;letter-spacing:-.02em}
 .row{display:grid;grid-template-columns:1fr auto;align-items:last baseline;gap:9px 16px;width:100%;min-height:66px;padding:15px 0 9px;border:0;border-radius:0;background:none;text-align:left;font-weight:400;line-height:1.35;-webkit-tap-highlight-color:transparent}
 .row .what{overflow-wrap:anywhere;line-height:1.2}
 .row .what b{font-size:22px;font-weight:400;letter-spacing:-.005em}
@@ -79,7 +81,7 @@ legend{margin-top:0}
 .page h2:first-child{margin-top:0}
 .row:active{opacity:.5}
 /* Índice de tipos */
-#index{position:fixed;z-index:4;inset:0;display:flex;flex-direction:column;padding:calc(12px + var(--safe)) 24px 0;background:#eff4f0d1;-webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);transition:opacity .28s,visibility .28s}
+#index{position:fixed;z-index:4;inset:0;display:flex;flex-direction:column;padding:calc(45px + var(--safe)) 24px 0;background:#eff4f0d1;-webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);transition:opacity .28s,visibility .28s}
 #index[inert]{opacity:0;visibility:hidden}
 #index header{display:flex;justify-content:flex-end;margin-right:-12px}
 #close-index{min-height:44px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--deep);font-size:21px;font-weight:400}
@@ -98,7 +100,14 @@ legend{margin-top:0}
 .adding::after{content:"";position:fixed;z-index:2;inset:auto 0 0;height:calc(var(--bar) + 20px);background:linear-gradient(#ebf0ec00,var(--tint) 45%);pointer-events:none}
 /* Alta y edición: el nombre se escribe donde Restaurantes pone el tipo de comida. */
 #edit-sheet,#card-sheet,#info-sheet,#key-screen{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
-.adding #edit-sheet{padding-bottom:calc(var(--bar) + 24px)}
+.adding #edit-sheet{padding-top:calc(45px + env(safe-area-inset-top));padding-bottom:calc(var(--bar) + 24px)}
+/* Alta: el logo y la cruz arriba, y debajo el título, donde Restaurantes deja el
+   tipo al bajar. Se van con la página, así que nada pasa por detrás del logo. */
+.adding #edit-sheet .logo{display:block}
+.adding #edit-title{position:absolute;top:calc(107px + env(safe-area-inset-top));left:24px;line-height:28px}
+.adding #edit-close{margin-left:auto}
+.adding #f-name{margin-top:41px}
+.adding .streets{height:calc(395px + env(safe-area-inset-top))}
 /* Encuadre propio: en el de Restaurantes, detrás de la cruz cae una manzana sin
    calles y parecía que la cruz las tapaba. Va anclado a la derecha, como ella. */
 .streets{position:absolute;z-index:-1;inset:0 0 auto;height:calc(335px + env(safe-area-inset-top));background:linear-gradient(#ebf0ec00,#ebf0ec4d 42%,var(--tint)),url(mapa/suelo.webp) right -110px top/1100px 620px no-repeat}

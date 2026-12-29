@@ -344,7 +344,7 @@ function moveList() {
   const i = Math.floor(x), j = Math.min(i + 1, last), near = Math.round(x);
   const shrunk = (n) => clamp(list.pages[n].scrollTop / 96);
   const c = mix(shrunk(i), shrunk(j), x - i), size = 1 - c * .48;
-  $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 47}px) scale(${size})`;
+  $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 26}px) scale(${size})`;
   list.names.forEach((n, k) => {
     n.style.opacity = k < x - .99 ? 0 : mix(1, k > x ? .14 * (1 - c) : 0, Math.min(1, Math.abs(k - x)));
   });
