@@ -80,16 +80,50 @@ addEventListener('unhandledrejection', (e) => report(String(e.reason)));
 
 /* ---------- Paneles ---------- */
 
+let adding = false; // alta empezada, aunque se esté mirando el mapa
 let waiting = null; // versión nueva pendiente de que se cierre el panel
 const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'checks-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
-  if (id !== 'edit-sheet') $('edit-google').replaceChildren();
+  if (id !== 'edit-sheet' && !adding) $('edit-google').replaceChildren();
   if (id !== 'card-sheet') $('c-google').replaceChildren();
-  if (!id && waiting) autoUpdate(waiting);
+  drawTabs(id);
+  if (!id && !adding && waiting) autoUpdate(waiting);
 }
-for (const b of document.querySelectorAll('.close')) b.onclick = () => show(null);
+for (const b of document.querySelectorAll('.close')) b.onclick = () => {
+  if (!$('edit-sheet').hidden) adding = false;
+  show(null);
+};
+
+/* ---------- Barra de navegación ---------- */
+
+// Se ve sobre el mapa y el alta. Las fichas y los demás paneles la tapan.
+function drawTabs(id) {
+  const inAdd = adding && id === 'edit-sheet';
+  $('tabs').hidden = Boolean(id) && !inAdd;
+  document.body.classList.toggle('adding', inAdd);
+  $('tab-map').toggleAttribute('aria-current', false);
+  $('tab-add').toggleAttribute('aria-current', false);
+  $(inAdd ? 'tab-add' : 'tab-map').setAttribute('aria-current', 'page');
+  const half = adding && !inAdd;
+  $('tab-add').classList.toggle('half', half);
+  if (half) $('tab-add').setAttribute('aria-label', 'Añadir, alta a medias'); else $('tab-add').removeAttribute('aria-label');
+}
+
+$('tab-map').onclick = () => {
+  if ($('edit-sheet').hidden) return;
+  document.activeElement?.blur();
+  adding = Boolean(draft || $('f-name').value.trim());
+  show(null);
+  if (adding) notice('El alta se queda a medias. Pulsa Añadir para seguir.');
+};
+$('tab-list').onclick = () => notice('La lista todavía no está disponible.');
+$('tab-add').onclick = () => {
+  if (!$('edit-sheet').hidden) return;
+  $('notice').hidden = true;
+  if (adding) show('edit-sheet'); else openAdd();
+};
 
 let noticeTimer;
 function notice(text, stay = false) {
@@ -307,6 +341,7 @@ function fillForm(p) {
 function openAdd() {
   if (!googleReady) return notice('Google todavía no ha conectado. Hace falta para buscar el restaurante.');
   draft = null;
+  adding = true;
   show('edit-sheet');
   $('edit-title').textContent = 'Nuevo restaurante';
   $('f-search').hidden = false;
@@ -327,6 +362,7 @@ function whereText(location) {
 function choose(placeId) {
   const existing = places.find((p) => p.id === placeId);
   if (existing) {
+    adding = false;
     openCard(existing.id);
     return notice('Este restaurante ya lo teníais dado de alta.');
   }
@@ -351,6 +387,7 @@ function choose(placeId) {
 }
 
 function openEdit(p) {
+  adding = false;
   show('edit-sheet');
   $('edit-title').textContent = 'Editar';
   $('f-search').hidden = true;
@@ -399,6 +436,7 @@ $('edit-form').onsubmit = (e) => {
     return;
   }
   check('saved', true);
+  adding = false;
   drawPins();
   document.activeElement?.blur();
   show(null);
@@ -462,7 +500,6 @@ $('c-delete').onclick = () => {
 
 /* ---------- Arranque ---------- */
 
-$('open-add').onclick = openAdd;
 $('open-checks').onclick = () => show('checks-sheet');
 $('change-key').onclick = () => { $('key-error').hidden = true; show('key-screen'); };
 $('copy').onclick = async () => {
@@ -532,11 +569,11 @@ $('update').onclick = async () => {
 };
 
 // Con la app a la vista se comprueba cada minuto, y también al volver a ella. Si
-// hay un panel abierto se espera a que se cierre, para no borrar lo escrito.
+// hay un panel abierto o un alta a medias se espera a que se cierre, para no borrar lo escrito.
 async function checkForUpdate() {
   if (document.hidden) return;
   const latest = await latestVersion();
-  if (sheets.every((s) => $(s).hidden)) autoUpdate(latest);
+  if (!adding && sheets.every((s) => $(s).hidden)) autoUpdate(latest);
   else if (latest && latest !== VERSION) waiting = latest;
 }
 setInterval(checkForUpdate, 60000);
