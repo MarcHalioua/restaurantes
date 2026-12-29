@@ -143,30 +143,3 @@ function pintarSitios(m, sitios) {
   m.setMaxBounds(limites(sitios));
   m.getSource('sitios').setData(comoCapa(sitios));
 }
-
-/* ---------- En qué calle cae un punto ---------- */
-
-function distancia(px, py, a, b, kx, ky) {
-  const ax = (a[0] - px) * kx, ay = (a[1] - py) * ky, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky;
-  const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-  return Math.hypot(ax + t * dx, ay + t * dy);
-}
-
-// Se calcula con las mismas líneas que se dibujan. En una esquina da las dos calles.
-function calleDe({ lat, lng }) {
-  if (!datosMapa || !dentro({ lat, lng })) return '';
-  const ky = 110950, kx = 111320 * Math.cos(lat * Math.PI / 180);
-  const cerca = new Map();
-  for (const capa of ['calles', 'callejero']) for (const f of datosMapa[capa].features) {
-    const n = f.properties.n;
-    if (!n) continue;
-    const lineas = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
-    for (const l of lineas) for (let i = 1; i < l.length; i++) {
-      const d = distancia(lng, lat, l[i - 1], l[i], kx, ky);
-      if (d < 60 && d < (cerca.get(n) ?? Infinity)) cerca.set(n, d);
-    }
-  }
-  const [a, b] = [...cerca].sort((x, y) => x[1] - y[1]);
-  if (!a) return '';
-  return b && b[1] - a[1] < 10 ? `${a[0]}, junto a ${b[0]}` : a[0];
-}

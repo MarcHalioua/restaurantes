@@ -798,8 +798,6 @@ function openCard(id) {
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
   $('c-delete').textContent = 'Borrar';
   delete $('c-delete').dataset.sure;
-  const street = calleDe(p.location);
-  $('c-street').textContent = street && `En el mapa: ${street}`;
   if (!googleReady) return;
   // Google solo deja guardar las coordenadas 30 días: se renuevan al abrir la ficha.
   googleBox($('c-google'), p.id, ['address', 'rating', 'price', 'website'], (location) => {
