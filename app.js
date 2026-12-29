@@ -207,17 +207,35 @@ function listRow(p) {
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
   if (label) score.append(el('span', '', label));
-  const row = button(() => openCard(p.id), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), el('span', '', p.categories.join(', '))), score);
+  const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), el('span', '', ...(p.example ? [el('i', '', 'Prueba'), ' · '] : []), p.categories.join(', '))), score);
   row.dataset.id = p.id;
-  row.setAttribute('aria-label', [p.name, p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
+  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
 }
+
+// Los de prueba nunca entran en `places`: ni se guardan ni salen en el mapa.
+const EXAMPLES = 'restaurantes-prueba-ejemplos';
+let examples = true;
+try { examples = localStorage.getItem(EXAMPLES) !== 'no'; } catch { /* se ven */ }
+const listed = () => (examples ? [...places, ...EJEMPLOS] : places);
+
+function showExamples(on) {
+  examples = on;
+  try { localStorage.setItem(EXAMPLES, on ? 'si' : 'no'); } catch { /* vuelven al abrir */ }
+  $('examples').textContent = on ? 'Quitar restaurantes de prueba' : 'Poner restaurantes de prueba';
+}
+$('examples').onclick = () => {
+  showExamples(!examples);
+  show(null);
+  notice(examples ? 'Restaurantes de prueba puestos.' : 'Restaurantes de prueba quitados. Los tuyos siguen igual.');
+};
+showExamples(examples);
 
 // «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo.
 const foodOf = (p) => p.food || 'Sin tipo';
 function groupByFood() {
   const groups = new Map();
-  for (const p of places) {
+  for (const p of listed()) {
     const food = foodOf(p), key = plain(food);
     if (!groups.has(key)) groups.set(key, { key, food: food[0].toUpperCase() + food.slice(1), items: [] });
     groups.get(key).items.push(p);
@@ -245,6 +263,7 @@ function drawList() {
   list.groups = groupByFood();
   list.pages = list.groups.map((g) => {
     const page = el('section', 'page', el('ul', '', ...g.items.map(listRow)));
+    if (g.items.some((p) => p.example)) page.append(button(() => $('examples').click(), 'drop', 'Quitar los restaurantes de prueba'));
     page.setAttribute('aria-label', g.food);
     page.onscroll = askMove;
     return page;
@@ -258,11 +277,11 @@ function drawList() {
     goPage(i);
     toggleIndex(false);
   }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
-  $('list-empty').hidden = places.length > 0;
-  $('list-count').hidden = !places.length;
+  $('list-empty').hidden = list.groups.length > 0;
+  $('list-count').hidden = !list.groups.length;
   $('open-index').hidden = list.groups.length < 2;
   list.now = -1;
-  if (!places.length) return;
+  if (!list.groups.length) return;
   list.pages.forEach((p, i) => { p.scrollTop = scrolled.get(list.groups[i].key) || 0; });
   // Si el tipo en el que estaba ha desaparecido, se queda en el que ocupa su sitio.
   const same = list.groups.findIndex((g) => g.key === food);
@@ -338,6 +357,53 @@ function moveList() {
 }
 
 $('pages').addEventListener('scroll', askMove, { passive: true });
+
+// Los nombres grandes no reciben el dedo (pointer-events: none en style.css): si
+// lo hicieran, no se podría arrastrar desde ellos. El toque se resuelve aquí.
+$('pages').addEventListener('click', (e) => {
+  if (e.target.closest('button')) return;
+  const i = list.names.findIndex((n) => {
+    const b = n.getBoundingClientRect();
+    return Number(n.style.opacity) > .05 && e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom;
+  });
+  if (i >= 0) list.names[i].click();
+});
+
+// El dedo y el trackpad ya desplazan solos. Con ratón hay que hacerlo a mano.
+let drag = null;
+$('pages').addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button === 0 && list.width) drag = { x: e.clientX, y: e.clientY, left: $('pages').scrollLeft, from: list.now, at: e.timeStamp, on: false };
+});
+addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  if (!e.buttons) return endDrag(e);
+  const dx = e.clientX - drag.x;
+  if (!drag.on) {
+    if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+    drag.on = true;
+    $('pages').classList.add('dragging');
+  }
+  $('pages').scrollLeft = drag.left - dx;
+});
+function endDrag(e) {
+  const d = drag;
+  drag = null;
+  if (!d?.on) return;
+  const dx = e.clientX - d.x, quick = Math.abs(dx) / Math.max(1, e.timeStamp - d.at) > .4;
+  const step = Math.abs(dx) > list.width * .3 || (quick && Math.abs(dx) > 30) ? -Math.sign(dx) : 0;
+  const to = Math.max(0, Math.min(list.pages.length - 1, d.from + step));
+  goPage(to, true);
+  // El ajuste a la página vuelve cuando ya ha llegado, para que no dé un salto.
+  const settle = () => { if (!drag?.on) $('pages').classList.remove('dragging'); };
+  setTimeout(settle, calm.matches ? 0 : 700);
+  // Soltar el ratón sobre una fila no debe abrir su ficha.
+  const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+  addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => removeEventListener('click', swallow, true), 0);
+}
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
+
 // Al girar o cambiar de tamaño se conserva el tipo que se estaba viendo.
 new ResizeObserver(() => {
   if ($('pages').clientWidth && $('pages').clientWidth !== list.width) measureList(Math.max(list.now, 0));
@@ -353,7 +419,11 @@ function toggleIndex(open) {
 }
 $('open-index').onclick = () => toggleIndex(true);
 $('close-index').onclick = () => toggleIndex(false);
-addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('index').inert) toggleIndex(false); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('index').inert) toggleIndex(false);
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (step && view === 'list' && $('index').inert && list.pages[list.now + step] && sheets.every((s) => $(s).hidden)) goPage(list.now + step, true);
+});
 
 /* ---------- Mapa ---------- */
 
