@@ -606,8 +606,8 @@ function googleBox(slot, placeId, parts, onLocation) {
 
 let draft = null;
 
-function chips(slot, options, selected, multiple, onChange) {
-  slot.replaceChildren(...options.map((text) => {
+function pickWords(slot, texts, selected, multiple, onChange) {
+  slot.replaceChildren(...texts.map((text) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.append(el('span', '', text));
@@ -624,9 +624,13 @@ function chips(slot, options, selected, multiple, onChange) {
 
 const number = (n) => String(n).replace('.', ',');
 
+function drawMarks() {
+  for (const id of ['f-marc', 'f-claudia']) $(id).nextElementSibling.style.width = `${$(id).value * 10}%`;
+}
 for (const id of ['f-marc', 'f-claudia']) {
   $(id).append(new Option('Sin nota', ''));
   for (let n = 10; n >= 0; n -= 0.5) $(id).append(new Option(number(n), n));
+  $(id).onchange = drawMarks;
 }
 
 function today() {
@@ -640,13 +644,14 @@ function fillForm(p) {
   $('f-date').value = p.date || today();
   $('f-marc').value = p.scores.Marc ?? '';
   $('f-claudia').value = p.scores.Claudia ?? '';
-  chips($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
+  drawMarks();
+  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
   $('f-food-other').value = '';
   // Alfabético de arriba abajo, en dos columnas.
   $('f-food').style.gridTemplateRows = `repeat(${Math.ceil((foods.length + 1) / 2)},auto)`;
-  chips($('f-food'), [...foods, OTHER], [p.food], false, ([v]) => {
+  pickWords($('f-food'), [...foods, OTHER], [p.food], false, ([v]) => {
     draft.food = v || '';
     $('f-food-other').hidden = v !== OTHER;
     if (v === OTHER) $('f-food-other').focus();
@@ -656,7 +661,7 @@ function fillForm(p) {
     $('f-marc-box').hidden = !draft.who.includes('Marc');
     $('f-claudia-box').hidden = !draft.who.includes('Claudia');
   };
-  chips($('f-who'), ['Marc', 'Claudia'], p.who, true, (v) => { draft.who = v; showVisit(); });
+  pickWords($('f-who'), ['Marc', 'Claudia'], p.who, true, (v) => { draft.who = v; showVisit(); });
   showVisit();
   $('edit-error').hidden = true;
   $('edit-form').hidden = false;
