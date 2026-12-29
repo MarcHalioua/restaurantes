@@ -533,6 +533,7 @@ async function startGoogle(key) {
 function searchGoogle(text) {
   const search = document.createElement('gmp-place-search');
   search.setAttribute('selectable', '');
+  search.setAttribute('attribution-position', 'bottom');
   const request = document.createElement('gmp-place-text-search-request');
   request.setAttribute('max-result-count', '5');
   request.locationBias = { center: MADRID, radius: 30000 };
