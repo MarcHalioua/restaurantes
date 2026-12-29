@@ -14,7 +14,7 @@ const STORE = 'restaurantes-prueba-v1';
 const KEY = 'restaurantes-prueba-clave';
 const $ = (id) => document.getElementById(id);
 
-/* ---------- Datos: solo en este móvil ---------- */
+/* ---------- Datos: los de este móvil, o copia de los compartidos ---------- */
 
 let places = [];
 try { places = JSON.parse(localStorage.getItem(STORE)) || []; } catch { places = []; }
@@ -28,6 +28,25 @@ function save() {
     report('No se ha podido guardar en el móvil: ' + e.message);
     return false;
   }
+}
+
+// Quién usa este móvil, si ya comparte. Entonces `places` es una copia de lo que
+// hay en la nube, y cada cambio va también allí.
+const LINKED = 'foodie-compartida';
+const linked = () => Boolean(NUBE && localStorage.getItem(LINKED));
+const other = () => (localStorage.getItem(LINKED) === 'Claudia' ? 'Marc' : 'Claudia');
+let cloudReady = false;
+
+// Guardar solo en el móvil cuando se comparte sería perderlo: lo taparía lo de la nube.
+const waitCloud = () => (linked() && !cloudReady ? 'Aún no se ha conectado con los restaurantes compartidos. Espera un momento y vuelve a intentarlo.' : '');
+
+// Sin conexión no contesta hasta que vuelve: por eso no se espera.
+function toCloud(send) {
+  if (!linked()) return;
+  send().catch((e) => {
+    report('Compartidos: ' + (e.code || e.message));
+    notice(e.code === 'not-found' ? `${other()} había borrado este restaurante.` : 'Ese cambio no se ha podido compartir. Vuelve a intentarlo.');
+  });
 }
 
 /* ---------- Resultado de la prueba ---------- */
@@ -87,7 +106,7 @@ const VIEW = 'vista';
 let view = 'map';
 try { if (sessionStorage.getItem(VIEW) === 'list') view = 'list'; } catch { /* se abre en el mapa */ }
 let waiting = null; // versión nueva pendiente de que se cierre el panel
-const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'info-sheet'];
+const sheets = ['enter-sheet', 'key-screen', 'edit-sheet', 'card-sheet', 'info-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
@@ -448,7 +467,7 @@ addEventListener('keydown', (e) => {
 
 let map = null;
 
-const pins = () => places.map((p) => ({ id: p.id, ...p.location, state: stateOf(p) }));
+const pins = () => places.filter((p) => p.location).map((p) => ({ id: p.id, ...p.location, state: stateOf(p) }));
 
 async function startMap() {
   const broken = (message) => {
@@ -506,6 +525,7 @@ function drawLogo() {
   if (!map) return;
   const r = $('logo').getBoundingClientRect();
   $('logo').classList.toggle('off', places.some((p) => {
+    if (!p.location) return false;
     const { x, y } = map.project(p.location); // la punta del icono, que mide unos 26 x 36
     return x > r.left - 13 && x < r.right + 13 && y > r.top && y < r.bottom + 36;
   }));
@@ -535,13 +555,16 @@ window.gm_authFailure = () => {
   showKey();
 };
 
+let googleAsked = false; // Google Maps solo se puede cargar una vez por página
 async function startGoogle(key) {
-  show(null);
+  if (googleAsked) return;
+  googleAsked = true;
   try {
     await loadGoogle(key);
     await google.maps.importLibrary('places');
     googleReady = true;
     check('google', true);
+    renewLocations();
   } catch (e) {
     check('google', false);
     report(String(e));
@@ -644,9 +667,43 @@ function googleBox(slot, placeId, parts, onLocation, tag) {
   slot.replaceChildren(box);
 }
 
+// Google solo deja guardar las coordenadas 30 días; el identificador, siempre. Se
+// piden de nuevo antes de que caduquen, y las caducadas se borran: ese sitio sigue
+// en Restaurantes, pero sin icono en el mapa hasta que Google vuelva a contestar.
+const DAY = 86400000;
+let renewing = false, renewedAt = 0;
+async function renewLocations() {
+  if (renewing || !googleReady || waitCloud()) return;
+  renewing = true;
+  renewedAt = Date.now();
+  const age = (p) => (Date.now() - (p.locatedAt || 0)) / DAY;
+  for (const { id } of places.filter((p) => !p.location || age(p) > 23).sort((a, b) => age(b) - age(a)).slice(0, 40)) {
+    let location = null;
+    try {
+      const place = new google.maps.places.Place({ id });
+      await place.fetchFields({ fields: ['location'] });
+      if (place.location) location = { lat: place.location.lat(), lng: place.location.lng() };
+    } catch (e) { report('Ubicación: ' + e.message); }
+    const p = places.find((x) => x.id === id); // ha podido cambiar mientras tanto
+    if (!p) continue;
+    if (location) setLocation(p, location);
+    else if (p.location && p.locatedAt && age(p) > 30) setLocation(p, null);
+  }
+  renewing = false;
+}
+function setLocation(p, location) {
+  const before = structuredClone(p);
+  p.location = location;
+  p.locatedAt = location ? Date.now() : 0;
+  save();
+  drawPins();
+  toCloud(() => Nube.change(before, p));
+}
+
 /* ---------- Alta y edición ---------- */
 
 let draft = null;
+let editing = null; // la ficha como estaba al abrir la edición
 
 function pickWords(slot, texts, selected, multiple, onChange) {
   slot.replaceChildren(...texts.map((text) => {
@@ -709,8 +766,9 @@ function fillForm(p) {
 }
 
 function openAdd() {
+  if (waitCloud()) return notice(waitCloud());
   if (!googleReady) return notice('Google todavía no ha conectado. Hace falta para buscar el restaurante.');
-  draft = null;
+  draft = editing = null;
   adding = true;
   show('edit-sheet');
   $('edit-title').textContent = 'Nuevo restaurante';
@@ -755,6 +813,7 @@ function choose(placeId) {
 }
 
 function openEdit(p) {
+  editing = structuredClone(p);
   adding = false;
   show('edit-sheet');
   $('edit-title').textContent = 'Editar';
@@ -775,7 +834,7 @@ $('edit-form').onsubmit = (e) => {
     : !draft.categories.length ? 'Elige al menos una categoría.'
     : !food ? 'Elige el tipo de comida.'
     : draft.who.length && !$('f-date').value ? 'Pon la fecha de la visita.'
-    : !draft.location ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : '';
+    : !draft.location && !editing ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : waitCloud();
   $('edit-error').textContent = problem;
   $('edit-error').hidden = !problem;
   if (problem) return;
@@ -796,11 +855,13 @@ $('edit-form').onsubmit = (e) => {
     return;
   }
   check('saved', true);
+  const from = editing;
+  toCloud(() => (from ? Nube.change(from, p) : Nube.add(p)));
   adding = false;
   drawPins();
   document.activeElement?.blur();
   show(null);
-  map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
+  if (p.location) map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
   if (view === 'list') showInList(p.id);
   notice(`${p.name}: guardado. ${view === 'list' ? 'Tócalo' : 'Toca su icono'} para ver la ficha.`);
 };
@@ -814,6 +875,21 @@ function openCard(id) {
   if (!p) return;
   openId = id;
   show('card-sheet');
+  drawCard(p);
+  $('c-delete').textContent = 'Borrar';
+  delete $('c-delete').dataset.sure;
+  if (!googleReady) return;
+  // Google solo deja guardar las coordenadas 30 días: abrir la ficha también las renueva.
+  googleBox($('c-google'), p.id, ['address', 'rating', 'price', 'website'], (location) => {
+    const stored = places.find((x) => x.id === id);
+    if (!location || !stored || waitCloud()) return;
+    const moved = stored.location?.lat !== location.lat || stored.location?.lng !== location.lng;
+    if (moved || Date.now() - (stored.locatedAt || 0) > DAY) setLocation(stored, location);
+  }, ADVANCED);
+}
+
+// Solo lo nuestro: se repite si el otro la cambia mientras se mira.
+function drawCard(p) {
   $('c-food').textContent = p.food;
   $('c-name').textContent = p.name;
   // Si no cabe en una línea al tamaño grande, se reduce y se parte en varias.
@@ -837,18 +913,6 @@ function openCard(id) {
   }));
   $('c-link').hidden = !p.link;
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
-  $('c-delete').textContent = 'Borrar';
-  delete $('c-delete').dataset.sure;
-  if (!googleReady) return;
-  // Google solo deja guardar las coordenadas 30 días: se renuevan al abrir la ficha.
-  googleBox($('c-google'), p.id, ['address', 'rating', 'price', 'website'], (location) => {
-    const stored = places.find((x) => x.id === id);
-    if (!location || !stored) return;
-    stored.location = location;
-    stored.locatedAt = Date.now();
-    save();
-    drawPins();
-  }, ADVANCED);
 }
 
 $('c-edit').onclick = () => openEdit(places.find((p) => p.id === openId));
@@ -859,8 +923,11 @@ $('c-delete').onclick = () => {
     b.textContent = 'Sí, borrar';
     return;
   }
-  places = places.filter((p) => p.id !== openId);
+  if (waitCloud()) return notice(waitCloud());
+  const id = openId;
+  places = places.filter((p) => p.id !== id);
   save();
+  toCloud(() => Nube.remove(id));
   drawPins();
   show(null);
   notice('Restaurante borrado.');
@@ -874,9 +941,16 @@ $('open-info').onclick = () => {
   $('copy-key').textContent = 'Copiar la clave de Google';
   $('copy-key').hidden = !localStorage.getItem(KEY);
   $('copy-result').hidden = true;
+  $('share').hidden = !NUBE || linked();
+  $('where').textContent = linked()
+    ? `Compartís los restaurantes: lo que cambies lo ve ${other()}.`
+    : 'Los restaurantes se guardan solo en este móvil. Si borras la app se borran con ella: guarda antes una copia.';
   show('info-sheet');
 };
-const showKey = () => show('key-screen');
+const showKey = () => {
+  $('key-hint').textContent = linked() ? `Pega aquí la clave. ${other()} la recibirá en su móvil.` : 'Pega aquí tu clave. Se guarda solo en este móvil.';
+  show('key-screen');
+};
 $('change-key').onclick = () => { $('key-error').hidden = true; showKey(); };
 // Sin clave guardada también se puede cerrar: el mapa y la lista no la necesitan.
 $('key-close').onclick = () => { $('key-input').value = ''; show(null); };
@@ -897,7 +971,10 @@ $('key-form').onsubmit = (e) => {
   if (!key) return;
   try { localStorage.setItem(KEY, key); } catch (err) { return report(String(err)); }
   // Google Maps solo se puede cargar una vez por página.
-  location.reload();
+  const reload = () => location.reload();
+  if (!linked() || !cloudReady) return reload();
+  // El otro móvil la recibe solo. Si no contesta, se recarga igual.
+  Promise.race([Nube.setKey(key), new Promise((ok) => setTimeout(ok, 5000))]).catch((err) => report('Clave: ' + err.message)).then(reload);
 };
 
 /* ---------- Copia de los restaurantes ---------- */
@@ -950,6 +1027,7 @@ function restore(text) {
   if (copy?.app !== 'foodie' || !Array.isArray(list)) throw new Error('Este archivo no es una copia de foodie.');
   if (copy.formato !== 1) throw new Error('Esta copia es de otra versión de foodie.');
   if (list.length !== copy.total || !list.every(okPlace)) throw new Error('La copia está incompleta o dañada. No se ha cambiado nada.');
+  if (waitCloud()) throw new Error(waitCloud());
   const before = places;
   const missing = list.filter((p) => !before.some((x) => x.id === p.id));
   places = [...before, ...missing];
@@ -965,6 +1043,7 @@ function restore(text) {
     save();
     throw new Error('No se han podido guardar en este móvil. No se ha cambiado nada.');
   }
+  if (missing.length) toCloud(() => Nube.upload(missing));
   if (copy.ejemplos === false) showExamples(false);
   drawPins();
   if (view === 'list') drawList();
@@ -989,6 +1068,105 @@ $('copy-key').onclick = async () => {
     $('copy-key').textContent = 'Clave copiada';
   } catch { $('copy-key').textContent = 'No se ha podido copiar'; }
 };
+
+/* ---------- Restaurantes compartidos ---------- */
+
+let entering = '';
+$('share').onclick = () => openEnter();
+// Tocar otra vez el elegido no lo quita.
+const drawWho = () => pickWords($('enter-who'), ['Marc', 'Claudia'], [entering], false, ([v]) => { if (v) entering = v; else drawWho(); });
+function openEnter(text = '') {
+  entering = localStorage.getItem(LINKED) || entering;
+  drawWho();
+  $('enter-hint').textContent = text || (places.length
+    ? `Al entrar, ${places.length === 1 ? 'el restaurante' : `los ${places.length} restaurantes`} de este móvil ${places.length === 1 ? 'pasa' : 'pasan'} a los compartidos.`
+    : 'Elige quién eres y pega tu código. Solo hace falta una vez.');
+  $('enter-error').hidden = true;
+  show('enter-sheet');
+}
+
+$('enter-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const code = $('enter-code').value.trim(), name = entering;
+  const fail = (text) => { $('enter-error').textContent = text; $('enter-error').hidden = false; };
+  if (!name) return fail('Elige quién eres.');
+  if (!code) return fail('Falta el código.');
+  $('enter-error').hidden = true;
+  $('enter-go').disabled = true;
+  $('enter-go').textContent = 'Entrando…';
+  try {
+    const empty = !places.length;
+    await Nube.enter(name, code);
+    if (!linked()) {
+      // Copia de lo que había, por si algo sale mal. No se vuelve a tocar.
+      if (places.length && !localStorage.getItem(STORE + '-antes')) localStorage.setItem(STORE + '-antes', JSON.stringify(places));
+      if (places.length) await Nube.upload(places);
+      const mine = localStorage.getItem(KEY), shared = await Nube.key();
+      if (shared) localStorage.setItem(KEY, shared); else if (mine) await Nube.setKey(mine);
+      localStorage.setItem(LINKED, name);
+      if (empty) showExamples(false); // en un móvil nuevo, solo los de verdad
+    }
+    $('enter-code').value = '';
+    show(null);
+    await startCloud();
+  } catch (err) {
+    report('Entrar: ' + (err.code || err.message));
+    fail(err.code === 'permission-denied' ? 'El código es correcto, pero los restaurantes compartidos no te dejan pasar. Faltan las reglas.' : /^(El código|No hay|Demasiados)/.test(err.message) ? err.message : 'No se ha podido terminar. Tus restaurantes siguen en este móvil. Inténtalo otra vez.');
+  } finally {
+    $('enter-go').disabled = false;
+    $('enter-go').textContent = 'Entrar';
+  }
+};
+$('enter-close').onclick = () => { $('enter-code').value = ''; show(null); };
+
+let stopCloud = null, starting = false;
+async function startCloud() {
+  if (!linked() || starting || cloudReady) return;
+  starting = true;
+  try {
+    await Nube.start();
+    if (!Nube.who) return openEnter('Hay que volver a entrar en este móvil. Tus restaurantes siguen aquí.');
+    stopCloud?.();
+    let first = true;
+    stopCloud = Nube.listen((list, fromServer) => {
+      const was = cloudReady;
+      cloudReady = true;
+      fromCloud(list);
+      if (fromServer && first) { first = false; renewLocations(); }
+      if (!was && $('notice').textContent.includes('restaurantes compartidos')) $('notice').hidden = true;
+    }, (key) => {
+      if (!key) return;
+      // Si Google ya está cargado con la anterior, la nueva sirve al volver a abrir.
+      localStorage.setItem(KEY, key);
+      startGoogle(key);
+    }, (e) => {
+      cloudReady = false;
+      stopCloud?.();
+      stopCloud = null;
+      report('Compartidos: ' + e.code);
+      if (e.code === 'fuera') openEnter('Hay que volver a entrar en este móvil. Tus restaurantes siguen aquí.');
+      else notice('No se han podido abrir los restaurantes compartidos. Ves los últimos que tenía este móvil.', true);
+    });
+  } catch (e) {
+    report('Compartidos: ' + (e.code || e.message));
+    notice('No se ha podido conectar con los restaurantes compartidos. Ves los últimos que tenía este móvil.', true);
+  } finally { starting = false; }
+}
+addEventListener('online', startCloud);
+
+const asText = (list) => JSON.stringify([...list].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => Object.entries(p).sort()));
+function fromCloud(list) {
+  if (asText(list) === asText(places)) return;
+  places = list;
+  save();
+  drawPins();
+  if (view === 'list') drawList();
+  if ($('card-sheet').hidden) return;
+  const p = places.find((x) => x.id === openId);
+  if (p) return drawCard(p);
+  show(null);
+  notice('Este restaurante ya no está.');
+}
 
 /* ---------- Versión nueva ---------- */
 
@@ -1046,6 +1224,9 @@ async function checkForUpdate() {
 setInterval(checkForUpdate, 60000);
 document.addEventListener('visibilitychange', () => {
   if (Date.now() - lastCheck > 5000) checkForUpdate();
+  if (document.hidden) return;
+  startCloud();
+  if (Date.now() - renewedAt > DAY / 2) renewLocations();
 });
 
 async function boot() {
@@ -1064,8 +1245,11 @@ async function boot() {
   await window.entrada?.escrito;
   startMap();
   const savedKey = localStorage.getItem(KEY);
-  if (!savedKey) showKey();
+  // Móvil nuevo: con el código llegan los restaurantes y la clave.
+  if (NUBE && !linked() && !savedKey && !places.length) openEnter();
+  else if (!savedKey && !linked()) showKey();
   await window.entrada?.fin;
+  startCloud();
   if (savedKey) startGoogle(savedKey);
   const before = localStorage.getItem('restaurantes-prueba-version');
   if (before !== VERSION) {

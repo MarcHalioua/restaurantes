@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Solo Marc y Claudia, con su código. Todo lo demás queda cerrado.
+    function deCasa() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email in ['marc@foodie.example', 'claudia@foodie.example'];
+    }
+    // Un error de la app no debe poder dejar una ficha rota.
+    function fichaSana(id, p) {
+      return p.id == id
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 200
+        && p.food is string && p.food.size() <= 100
+        && p.categories is list && p.categories.size() <= 10
+        && p.who is list && p.who.size() <= 2
+        && p.scores is map && p.scores.size() <= 2;
+    }
+    match /sitios/{id} {
+      allow read, delete: if deCasa();
+      allow create, update: if deCasa() && fichaSana(id, request.resource.data);
+    }
+    match /ajustes/{id} {
+      allow read, write: if deCasa();
+    }
+  }
+}

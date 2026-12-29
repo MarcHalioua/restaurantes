@@ -3,8 +3,12 @@
 Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de comida), alta y ficha. El mapa es propio (MapLibre, con datos de OpenStreetMap a través de Overture). Google, con Places UI Kit, solo busca el sitio, da su ubicación y muestra su nota.
 
 - Sin instalación ni compilación: es una web estática (`index.html`, `app.js`, `style.css`).
-- La clave de Google no está en el código. Se pega en la app y se guarda en el móvil.
-- Los restaurantes se guardan solo en el móvil (`localStorage`). La app definitiva necesitará una base de datos compartida.
+- La clave de Google no está en el código. Se pega en la app y se guarda en el móvil; si se comparte, llega al otro móvil desde Firebase.
+- Los restaurantes se guardan en el móvil (`localStorage`). Si `nube/config.js` tiene un proyecto y se ha entrado con un código, eso es solo una copia: los de verdad están en Firebase y los comparten los dos móviles.
+- `nube/nube.js` es el transporte y `app.js` decide. Con `NUBE = null` no se descarga Firebase y la app funciona como antes. Al editar se envían solo los campos que cambian. Al entrar por primera vez se suben los que falten y se dejan los anteriores en `restaurantes-prueba-v1-antes`.
+- `nube/reglas.txt` son las reglas de acceso: se pegan en la consola de Firebase. El registro tiene que estar cerrado allí. Los códigos no van en el código ni en ningún archivo.
+- `nube/firebase.js` se genera: `npm i firebase@13.5.1 esbuild` y `npx esbuild nube/entrada-sdk.js --bundle --format=esm --minify --target=safari16 --legal-comments=eof --outfile=nube/firebase.js`.
+- Google solo permite guardar las coordenadas 30 días. `renewLocations` las pide de nuevo a los 23 y borra las caducadas. Necesita Places API (New) en la clave.
 - Al publicar, sube el número `?v=` de `app.js`, `mapa.js` y `style.css` en `index.html`. La app lo compara al abrirse y se actualiza sola.
 - Los datos del mapa están en `mapa/*.json` y se generan con `mapa/generar.py` (instrucciones al principio del archivo). Al cambiarlos, sube `DATOS` en `mapa.js`.
 - Datos del mapa: © OpenStreetMap contributors, Overture Maps Foundation, licencia ODbL. El crédito sale al abrir el mapa, se oculta a los cinco segundos o al mover o tocar el mapa, y queda en «Información» (la ⓘ del mapa). La licencia exige las dos cosas: no quitar ninguna.
