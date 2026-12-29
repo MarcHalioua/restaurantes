@@ -207,10 +207,18 @@ function listRow(p) {
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
   if (label) score.append(el('span', '', label));
-  const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), el('span', '', ...(p.example ? [el('i', '', 'Prueba'), ' · '] : []), p.categories.join(', '))), score);
+  const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), ...(p.example ? [el('i', '', 'Prueba')] : [])), score);
   row.dataset.id = p.id;
   row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
+}
+
+// Apartados de una página, en el orden del alta. Quien tiene varias categorías
+// sale en cada una de las suyas.
+function byCategory(items) {
+  const known = (p) => p.categories.some((c) => CATEGORIES.includes(c));
+  return [...CATEGORIES.map((c) => [c, items.filter((p) => p.categories.includes(c))]), ['Sin categoría', items.filter((p) => !known(p))]]
+    .filter(([, places]) => places.length);
 }
 
 // Los de prueba nunca entran en `places`: ni se guardan ni salen en el mapa.
@@ -256,13 +264,13 @@ function drawList() {
   const before = Math.max(list.now, 0);
   list.groups = groupByFood();
   list.pages = list.groups.map((g) => {
-    const page = el('section', 'page', el('ul', '', ...g.items.map(listRow)));
+    const page = el('section', 'page', ...byCategory(g.items).flatMap(([name, items]) => [el('h2', '', name), el('ul', '', ...items.map(listRow))]));
     if (g.items.some((p) => p.example)) page.append(button(() => $('examples').click(), 'drop', 'Quitar los restaurantes de prueba'));
     page.setAttribute('aria-label', g.food);
     page.onscroll = askMove;
     return page;
   });
-  list.rows = list.pages.map((p) => [...p.querySelectorAll('li')].slice(0, 10));
+  list.rows = list.pages.map((p) => [...p.querySelectorAll('h2,li')].slice(0, 14));
   list.names = list.groups.map((g, i) => button(() => (i === list.now ? pageTop() : goPage(i, true)), '', g.food));
   $('pages').replaceChildren(...list.pages);
   $('titles').replaceChildren(...list.names);
@@ -309,7 +317,9 @@ function showInList(id) {
   const page = list.groups.findIndex((g) => g.items.some((p) => p.id === id));
   if (page < 0) return;
   goPage(page);
-  [...list.pages[page].querySelectorAll('.row')].find((r) => r.dataset.id === id).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  // Puede salir en varios apartados: se va al que quede más cerca de lo que se veía.
+  const far = (r) => { const b = r.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - innerHeight / 2); };
+  [...list.pages[page].querySelectorAll('.row')].filter((r) => r.dataset.id === id).sort((a, b) => far(a) - far(b))[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   moveList();
 }
 
