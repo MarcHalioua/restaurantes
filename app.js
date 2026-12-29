@@ -81,6 +81,11 @@ addEventListener('unhandledrejection', (e) => report(String(e.reason)));
 /* ---------- Paneles ---------- */
 
 let adding = false; // alta empezada, aunque se esté mirando el mapa
+// Lo que queda debajo de los paneles: 'map' o 'list'. Se recuerda para que una
+// actualización automática no saque de la lista.
+const VIEW = 'vista';
+let view = 'map';
+try { if (sessionStorage.getItem(VIEW) === 'list') view = 'list'; } catch { /* se abre en el mapa */ }
 let waiting = null; // versión nueva pendiente de que se cierre el panel
 const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'about-sheet', 'checks-sheet'];
 function show(id) {
@@ -88,6 +93,7 @@ function show(id) {
   if (id) $(id).scrollTop = 0;
   if (id !== 'edit-sheet' && !adding) $('edit-google').replaceChildren();
   if (id !== 'card-sheet') $('c-google').replaceChildren();
+  if (!id) drawView();
   drawTabs(id);
   if (!id && !adding && waiting) autoUpdate(waiting);
 }
@@ -98,27 +104,44 @@ for (const b of document.querySelectorAll('.close')) b.onclick = () => {
 
 /* ---------- Barra de navegación ---------- */
 
-// Se ve sobre el mapa y el alta. Las fichas y los demás paneles la tapan.
+function drawView() {
+  const inList = view === 'list';
+  if (inList) drawList();
+  $('list').hidden = !inList;
+  document.body.classList.toggle('listing', inList);
+  // La lista tapa el mapa y sus botones: tampoco deben recibir el foco.
+  for (const id of ['map-frame', 'open-checks', 'update', 'legend']) $(id).inert = inList;
+}
+
+// Se ve sobre el mapa, la lista y el alta. Las fichas y los demás paneles la tapan.
 function drawTabs(id) {
   const inAdd = adding && id === 'edit-sheet';
   $('tabs').hidden = Boolean(id) && !inAdd;
   document.body.classList.toggle('adding', inAdd);
-  $('tab-map').toggleAttribute('aria-current', false);
-  $('tab-add').toggleAttribute('aria-current', false);
-  $(inAdd ? 'tab-add' : 'tab-map').setAttribute('aria-current', 'page');
+  for (const t of ['tab-map', 'tab-list', 'tab-add']) $(t).removeAttribute('aria-current');
+  $(inAdd ? 'tab-add' : 'tab-' + view).setAttribute('aria-current', 'page');
   const half = adding && !inAdd;
   $('tab-add').classList.toggle('half', half);
   $('tab-add').setAttribute('aria-label', half ? 'Añadir, alta a medias' : 'Añadir');
 }
 
-$('tab-map').onclick = () => {
-  if ($('edit-sheet').hidden) return;
-  document.activeElement?.blur();
-  adding = Boolean(draft || $('f-name').value.trim());
+function goTab(to) {
+  const fromAdd = !$('edit-sheet').hidden;
+  if (!fromAdd && view === to) {
+    if (to === 'list') $('list-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (fromAdd) {
+    document.activeElement?.blur();
+    adding = Boolean(draft || $('f-name').value.trim());
+  }
+  view = to;
+  try { sessionStorage.setItem(VIEW, view); } catch { /* solo se pierde el recuerdo */ }
   show(null);
-  if (adding) notice('El alta se queda a medias. Pulsa + para seguir.');
-};
-$('tab-list').onclick = () => notice('La lista todavía no está disponible.');
+  if (fromAdd && adding) notice('El alta se queda a medias. Pulsa + para seguir.');
+}
+$('tab-map').onclick = () => goTab('map');
+$('tab-list').onclick = () => goTab('list');
 $('tab-add').onclick = () => {
   if (!$('edit-sheet').hidden) return;
   $('notice').hidden = true;
@@ -157,6 +180,64 @@ $('about-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one'
   li.append(pin(s), t);
   return li;
 }));
+
+/* ---------- Lista ---------- */
+
+const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+const byText = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
+
+// La conjunta solo existe con las dos notas. Con una, se dice de quién es.
+function scoreOf({ who, scores: { Marc, Claudia } }) {
+  if (Marc !== undefined && Claudia !== undefined) return [(Marc + Claudia) / 2, 'Conjunta'];
+  if (Marc !== undefined) return [Marc, 'Solo Marc'];
+  if (Claudia !== undefined) return [Claudia, 'Solo Claudia'];
+  return [undefined, who.length ? 'Sin nota' : 'Pendiente'];
+}
+
+function listRow(p) {
+  const el = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+  const [n, label] = scoreOf(p);
+  const row = el('button', 'row');
+  row.type = 'button';
+  row.dataset.id = p.id;
+  const text = el('span', 'what');
+  text.append(el('b', '', p.name), el('span', '', p.categories.join(', ')));
+  const score = el('span', 'score');
+  if (n !== undefined) score.append(el('b', '', number(n)));
+  score.append(el('span', '', label));
+  row.append(pin(stateOf(p)), text, score);
+  row.setAttribute('aria-label', [p.name, p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${number(n)}, ${label}`].filter(Boolean).join('. '));
+  row.onclick = () => openCard(p.id);
+  const li = document.createElement('li');
+  li.append(row);
+  return li;
+}
+
+function drawList() {
+  // «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo grupo.
+  const groups = new Map();
+  for (const p of places) {
+    const food = p.food || 'Sin tipo';
+    const key = plain(food);
+    if (!groups.has(key)) groups.set(key, { food: food[0].toUpperCase() + food.slice(1), items: [] });
+    groups.get(key).items.push(p);
+  }
+  const pending = places.filter((p) => !p.who.length).length;
+  $('list-count').textContent = places.length
+    ? `${places.length} ${places.length === 1 ? 'restaurante' : 'restaurantes'}, ${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}`
+    : 'Todavía no hay restaurantes. Pulsa + para añadir el primero.';
+  $('list-groups').replaceChildren(...[...groups.values()].sort((a, b) => byText(a.food, b.food)).map(({ food, items }) => {
+    const group = document.createElement('section');
+    const title = document.createElement('h2');
+    const count = document.createElement('span');
+    count.textContent = items.length;
+    title.append(food, count);
+    const ul = document.createElement('ul');
+    ul.append(...items.sort((a, b) => byText(a.name, b.name)).map(listRow));
+    group.append(title, ul);
+    return group;
+  }));
+}
 
 /* ---------- Mapa ---------- */
 
@@ -454,7 +535,8 @@ $('edit-form').onsubmit = (e) => {
   document.activeElement?.blur();
   show(null);
   map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
-  notice(`${p.name}: guardado. Toca su icono para ver la ficha.`);
+  if (view === 'list') [...document.querySelectorAll('.row')].find((r) => r.dataset.id === p.id)?.scrollIntoView({ block: 'center' });
+  notice(`${p.name}: guardado. ${view === 'list' ? 'Tócalo' : 'Toca su icono'} para ver la ficha.`);
 };
 
 /* ---------- Ficha ---------- */
@@ -595,6 +677,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 async function boot() {
+  show(null);
   $('version').textContent = VERSION;
   drawChecks();
   // Antes de cargar Google, para no gastar dos usos de la clave.

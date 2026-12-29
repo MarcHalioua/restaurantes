@@ -1,6 +1,6 @@
 # Prueba del mapa de restaurantes
 
-Prueba en iPhone de tres piezas: mapa, alta y ficha. El mapa es propio (MapLibre, con datos de OpenStreetMap a través de Overture). Google, con Places UI Kit, solo busca el sitio, da su ubicación y muestra su nota.
+Prueba en iPhone de cuatro piezas: mapa, lista (por tipo de comida), alta y ficha. El mapa es propio (MapLibre, con datos de OpenStreetMap a través de Overture). Google, con Places UI Kit, solo busca el sitio, da su ubicación y muestra su nota.
 
 - Sin instalación ni compilación: es una web estática (`index.html`, `app.js`, `style.css`).
 - La clave de Google no está en el código. Se pega en la app y se guarda en el móvil.

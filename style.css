@@ -1,4 +1,4 @@
-:root{color-scheme:light;--low:max(14px,calc(env(safe-area-inset-bottom) - 6px));--bar:calc(var(--low) + 70px);--deep:#0f5c43;--ink:#1b211e;--soft:#66706a;--line:#dbe2dd;--tint:#ebf0ec;--bg:#fff;--glass:#fbfdfbcc}
+:root{color-scheme:light;--low:max(14px,calc(env(safe-area-inset-bottom) - 6px));--bar:calc(var(--low) + 70px);--deep:#0f5c43;--ink:#1b211e;--soft:#66706a;--line:#dbe2dd;--tint:#ebf0ec;--bg:#fff;--list:#f4f8f4;--glass:#fbfdfbcc}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -34,11 +34,31 @@ legend{margin-top:0}
 .tabs{left:50%;bottom:var(--low);transform:translateX(-50%);z-index:3;display:flex;padding:5px;border-radius:32px;background:#fbfdfbb8;-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:0 8px 28px #10302424,0 1px 4px #10302414,inset 0 0 0 .5px #ffffffd9}
 .tabs button{position:relative;display:grid;place-items:center;width:72px;height:52px;padding:0;border:0;border-radius:26px;background:none;color:#4d5852;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
 .tabs button[aria-current]{color:var(--deep);background:#0f5c431c}
-.tabs button[aria-disabled=true]{opacity:.45}
 .tabs svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tabs [aria-current] .fill{fill:currentColor;fill-opacity:.22}
 .tabs .half::after{content:"";position:absolute;top:11px;left:calc(50% + 11px);width:8px;height:8px;border-radius:50%;background:var(--deep)}
 @media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
+/* Lista: tapa el mapa y sus botones, y queda debajo de la barra y los paneles. */
+#list{position:fixed;z-index:1;inset:0;padding-top:env(safe-area-inset-top);background:var(--list)}
+#list-scroll{height:100%;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(var(--bar) + 24px)}
+#list header{padding:22px 0 4px}
+#list h1{font-size:34px;letter-spacing:-.02em}
+#list header p{margin:4px 0 0;font-size:15px}
+#list h2{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 -20px;padding:20px 20px 8px;background:var(--list);font-size:20px;letter-spacing:-.01em;color:var(--deep)}
+#list h2 span{font-size:15px;font-weight:400;color:var(--soft)}
+#list ul{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:21px 1fr auto;align-items:center;gap:14px;width:100%;min-height:64px;padding:10px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400;-webkit-tap-highlight-color:transparent}
+.row:active{opacity:.55}
+#list li+li .row{border-top:1px solid #0f5c431f}
+.row svg{width:21px;height:28px}
+.row .what>*{display:block;overflow-wrap:anywhere}
+.row .what b{font-size:17px;font-weight:600;line-height:1.25}
+.row .what span,.row .score span{font-size:14px;color:var(--soft)}
+.row .score{text-align:right}
+.row .score>*{display:block}
+.row .score b{font-size:20px;font-weight:600;line-height:1.2}
+.row .score b+span{font-size:12px}
+.listing .notice{z-index:2;bottom:calc(var(--bar) + 8px)}
 .notice{left:12px;right:12px;bottom:calc(var(--bar) + 36px);margin:0;padding:12px 14px;border-radius:12px;font-size:15px}
 .sheet{position:fixed;z-index:2;inset:auto 0 0;max-height:82dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -4px 24px #0003}
 .sheet.full{top:0;max-height:none;border-radius:0;padding-top:calc(18px + env(safe-area-inset-top))}
