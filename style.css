@@ -101,12 +101,12 @@ legend{margin-top:0}
 /* Alta y edición: el nombre se escribe donde Restaurantes pone el tipo de comida. */
 #edit-sheet,#card-sheet,#info-sheet,#key-screen{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
 .adding #edit-sheet{padding-top:calc(45px + env(safe-area-inset-top));padding-bottom:calc(var(--bar) + 24px)}
-/* Alta: el logo y la cruz arriba, y debajo el título, donde Restaurantes deja el
-   tipo al bajar. Se van con la página, así que nada pasa por detrás del logo. */
+/* Alta: el logo y la cruz arriba, y el nombre a la altura del tipo en Restaurantes. Se van
+   con la página, así que nada pasa por detrás del logo. El título es solo para VoiceOver. */
 .adding #edit-sheet .logo{display:block}
-.adding #edit-title{position:absolute;top:calc(107px + env(safe-area-inset-top));left:24px;line-height:28px}
+.adding #edit-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .adding #edit-close{margin-left:auto}
-.adding #f-name{margin-top:41px}
+.adding #f-name{margin-top:35px}
 .adding .streets{height:calc(395px + env(safe-area-inset-top))}
 /* Encuadre propio: en el de Restaurantes, detrás de la cruz cae una manzana sin
    calles y parecía que la cruz las tapaba. Va anclado a la derecha, como ella. */
