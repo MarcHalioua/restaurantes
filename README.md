@@ -15,4 +15,5 @@ Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de com
 - Al publicar, `ejemplos.js` lleva el mismo `?v=`.
 - La app se llama foodie. El logo (`logo/foodie.svg`) sale en las tres pestañas, en el mismo sitio (no en la ficha ni en la edición). En el mapa se aparta si hay un restaurante debajo (`drawLogo` en `app.js`). Está trazado a partir de Parisienne (licencia OFL). Al cambiarlo, sube también su `?v=`.
 - iOS difumina la franja de la hora y la pinta encima de la página: medido en una captura, hasta 36 px por debajo de `safe-area-inset-top`. En el mapa, nada fijo debe empezar antes.
+- `entrada.js` es la animación de entrada: el logo se escribe y baja a su sitio. Solo sale al abrir la app desde cero (lo recuerda en `sessionStorage`), un toque la salta y con «Reducir movimiento» no aparece. Los trazos salen de `logo/trazos.py`; si cambia el logo, hay que rehacerlos. Lleva el mismo `?v=`.
 - Diseño acordado: sin fotos ni dibujos de comida en ninguna pantalla. La única excepción es la aceituna del logo.

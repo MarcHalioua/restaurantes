@@ -99,14 +99,21 @@ function estilo(datos, sitios) {
 
 let datosMapa = null;
 
-async function cargarDatos() {
-  const capas = ['parques', 'agua', 'plazas', 'calles', 'callejero', 'nombres'];
-  const pares = await Promise.all(capas.map(async (n) => {
+// La descarga puede empezar antes que el mapa. Leer los datos es trabajo pesado y se
+// deja para el final, cuando la entrada ya no se mueve.
+let descarga = null;
+function descargarMapa() {
+  descarga = Promise.all(['parques', 'agua', 'plazas', 'calles', 'callejero', 'nombres'].map(async (n) => {
     const r = await fetch(`mapa/${n}.json?v=${DATOS}`);
     if (!r.ok) throw new Error(`No se ha podido descargar el mapa (${n}, ${r.status}).`);
-    return [n, await r.json()];
+    return [n, await r.text()];
   }));
-  datosMapa = Object.fromEntries(pares);
+  descarga.catch(() => {}); // el error sale en crearMapa
+}
+async function cargarDatos() {
+  if (!descarga) descargarMapa();
+  datosMapa = Object.fromEntries((await descarga).map(([n, t]) => [n, JSON.parse(t)]));
+  descarga = null;
 }
 
 const comoCapa = (sitios) => ({ type: 'FeatureCollection', features: sitios.map((s) => ({

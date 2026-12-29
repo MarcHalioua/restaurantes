@@ -462,6 +462,7 @@ async function startMap() {
     for (const e of ['move', 'resize']) map.on(e, drawLogo);
     drawLogo();
     map.on('load', clearNames);
+    map.once('load', () => window.entrada?.mapa());
     for (const e of ['moveend', 'resize']) map.on(e, clearNames);
     map.on('move', () => { if (performance.now() - namesAt > 150) clearNames(); });
     map.on('error', (e) => report('Mapa: ' + (e.error?.message || 'error desconocido')));
@@ -470,7 +471,7 @@ async function startMap() {
       if ($('map').offsetHeight < 100) return broken(`El mapa no tiene altura (${$('map').offsetHeight} px).`);
       if (checks.map[1] === false) $('notice').hidden = true;
       check('map', true);
-      setTimeout(hideCredit, 5000);
+      Promise.resolve(window.entrada?.fin).then(() => setTimeout(hideCredit, 5000)); // cinco segundos a la vista
       for (const e of ['dragstart', 'zoomstart', 'click']) map.on(e, (ev) => { if (ev.originalEvent) hideCredit(); });
       drawPins(); // por si se ha guardado algo mientras cargaba
     });
@@ -960,9 +961,14 @@ async function boot() {
   drawChecks();
   // Antes de cargar Google, para no gastar dos usos de la clave.
   if (autoUpdate(await latestVersion())) return;
+  // El mapa y Google dan tirones al arrancar: esperan a que el logo esté escrito y en su sitio.
+  descargarMapa();
+  await window.entrada?.escrito;
   startMap();
   const savedKey = localStorage.getItem(KEY);
-  if (savedKey) startGoogle(savedKey); else showKey();
+  if (!savedKey) showKey();
+  await window.entrada?.fin;
+  if (savedKey) startGoogle(savedKey);
   const before = localStorage.getItem('restaurantes-prueba-version');
   if (before !== VERSION) {
     localStorage.setItem('restaurantes-prueba-version', VERSION);
