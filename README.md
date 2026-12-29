@@ -1,4 +1,4 @@
-# Prueba del mapa de restaurantes
+# foodie, prueba del mapa de restaurantes
 
 Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de comida), alta y ficha. El mapa es propio (MapLibre, con datos de OpenStreetMap a través de Overture). Google, con Places UI Kit, solo busca el sitio, da su ubicación y muestra su nota.
 
@@ -13,4 +13,5 @@ Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de com
 - La letra de Restaurantes es Jost (`letra/`, licencia OFL), servida desde aquí para no depender de Google Fonts. El resto de la app usa la del móvil.
 - `ejemplos.js` son restaurantes inventados para probar la lista larga. No se guardan ni salen en el mapa. Al quitar esta función, borrar también `EXAMPLES` y `showExamples` en `app.js`.
 - Al publicar, `ejemplos.js` lleva el mismo `?v=`.
-- Diseño acordado: sin fotos ni dibujos de comida en ninguna pantalla.
+- La app se llama foodie. El logo (`logo/foodie.svg`) solo sale en el mapa, y se aparta si hay un restaurante debajo (`drawLogo` en `app.js`). Está trazado a partir de Parisienne (licencia OFL). Al cambiarlo, sube también su `?v=`.
+- Diseño acordado: sin fotos ni dibujos de comida en ninguna pantalla. La única excepción es la aceituna del logo.

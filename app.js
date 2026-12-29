@@ -459,6 +459,8 @@ async function startMap() {
   const slow = setTimeout(() => broken(`El mapa no se ha dibujado en 20 segundos (alto: ${$('map').offsetHeight} px).`), 20000);
   try {
     map = await crearMapa($('map'), MADRID, pins(), openCard);
+    for (const e of ['move', 'resize']) map.on(e, drawLogo);
+    drawLogo();
     map.on('error', (e) => report('Mapa: ' + (e.error?.message || 'error desconocido')));
     map.once('idle', () => {
       clearTimeout(slow);
@@ -481,6 +483,17 @@ function hideCredit() { document.body.classList.add('credit-off'); }
 
 function drawPins() {
   if (map?.getSource('sitios')) pintarSitios(map, pins());
+  drawLogo();
+}
+
+// Los restaurantes van antes que el logo: se aparta mientras haya un icono debajo.
+function drawLogo() {
+  if (!map) return;
+  const r = $('logo').getBoundingClientRect();
+  $('logo').classList.toggle('off', places.some((p) => {
+    const { x, y } = map.project(p.location); // la punta del icono, que mide unos 26 x 36
+    return x > r.left - 13 && x < r.right + 13 && y > r.top && y < r.bottom + 36;
+  }));
 }
 
 /* ---------- Google: buscador, ubicación y recuadro ---------- */
