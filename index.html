@@ -13,7 +13,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -28,7 +29,7 @@
   <div id="pages"></div>
   <p id="list-empty" hidden>Todavía no hay restaurantes. Pulsa + para añadir el primero.</p>
   <h1 id="list-title" class="unseen">Restaurantes</h1>
-  <button id="open-index" class="float cap" type="button">Tipos<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
+  <button id="open-index" type="button" aria-label="Tipos de comida"></button>
   <div id="titles"></div>
   <p id="list-now" class="unseen" role="status"></p>
 </section>
@@ -40,7 +41,7 @@
 </nav>
 
 <section id="index" role="dialog" aria-label="Tipos de comida" inert>
-  <header><button id="close-index" class="cap" type="button">Cerrar</button></header>
+  <header><button id="close-index" type="button">Cerrar</button></header>
   <ul id="index-list"></ul>
 </section>
 
@@ -113,8 +114,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=16"></script>
-<script src="ejemplos.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="mapa.js?v=17"></script>
+<script src="ejemplos.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

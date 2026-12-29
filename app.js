@@ -272,7 +272,11 @@ function drawList() {
     toggleIndex(false);
   }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
   $('list-empty').hidden = list.groups.length > 0;
-  $('open-index').hidden = list.groups.length < 2;
+  // Una rayita por tipo. Con muchos se juntan, para no llegar al nombre encogido.
+  const n = list.groups.length;
+  $('open-index').replaceChildren(...list.groups.map(() => el('i')));
+  $('open-index').style.gap = `${Math.max(1, Math.min(5, (120 - 2 * n) / Math.max(n - 1, 1)))}px`;
+  $('open-index').hidden = n < 2;
   list.now = -1;
   if (!list.groups.length) return;
   list.pages.forEach((p, i) => { p.scrollTop = scrolled.get(list.groups[i].key) || 0; });
@@ -289,7 +293,7 @@ function measureList(page) {
     n.style.fontSize = n.style.maxWidth = '';
     const fit = (width - 48) / n.offsetWidth;
     if (fit < 1) {
-      n.style.fontSize = `${Math.max(30, Math.floor(54 * fit))}px`;
+      n.style.fontSize = `${Math.max(30, Math.floor(parseFloat(getComputedStyle(n).fontSize) * fit))}px`;
       n.style.maxWidth = `${width - 48}px`;
     }
   }
@@ -326,6 +330,11 @@ function moveList() {
   $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 47}px) scale(${size})`;
   list.names.forEach((n, k) => {
     n.style.opacity = k < x - .99 ? 0 : mix(1, k > x ? .14 * (1 - c) : 0, Math.min(1, Math.abs(k - x)));
+  });
+  [...$('open-index').children].forEach((t, k) => {
+    const p = clamp(1 - Math.abs(k - x));
+    t.style.transform = `scaleY(${1 + p * 1.1})`;
+    t.style.background = `color-mix(in srgb,#0f5c43 ${p * 100}%,#97a59d)`;
   });
   if (near !== list.now) {
     list.now = near;
@@ -398,6 +407,9 @@ addEventListener('pointercancel', endDrag);
 new ResizeObserver(() => {
   if ($('pages').clientWidth && $('pages').clientWidth !== list.width) measureList(Math.max(list.now, 0));
 }).observe($('pages'));
+
+// La letra llega después que la página: al cargar cambian los anchos de los nombres.
+document.fonts?.addEventListener('loadingdone', () => measureList(Math.max(list.now, 0)));
 
 function toggleIndex(open) {
   $('index').inert = !open;

@@ -1,3 +1,5 @@
+@font-face{font-family:Jost;font-weight:300 400;font-display:swap;src:url(letra/jost-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Jost;font-weight:300 400;font-display:swap;src:url(letra/jost-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light;--low:max(14px,calc(env(safe-area-inset-bottom) - 6px));--bar:calc(var(--low) + 70px);--deep:#0f5c43;--ink:#1b211e;--soft:#66706a;--line:#dbe2dd;--tint:#ebf0ec;--bg:#fff;--glass:#fbfdfbcc}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -40,48 +42,48 @@ legend{margin-top:0}
 @media(prefers-reduced-motion:reduce){.tabs button{transition:none}}
 /* Lista: tapa el mapa y sus botones, y queda debajo de la barra y los paneles.
    --safe: hueco del iPhone arriba. «clip» impide que nada la desplace de lado. */
-#list,#index{--safe:env(safe-area-inset-top)}
+#list,#index{--safe:env(safe-area-inset-top);font-family:Jost,-apple-system,system-ui,sans-serif}
 #list{position:fixed;z-index:1;inset:0;overflow:hidden;overflow:clip;background:var(--tint);animation:appear .3s}
 @keyframes appear{from{opacity:0}}
 #ground{position:absolute;top:0;left:0;width:1100px;height:520px;background:url(mapa/suelo.webp) 0 0/1100px 620px;will-change:transform}
 #ground-fade{position:absolute;inset:0;background:linear-gradient(#ebf0ec00,#ebf0ec4d calc(var(--safe) + 140px),var(--tint) calc(var(--safe) + 335px))}
 #pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 56px),#000 calc(var(--safe) + 92px));-webkit-mask:var(--mask);mask:var(--mask)}
-#pages::-webkit-scrollbar,.page::-webkit-scrollbar,#index::-webkit-scrollbar{display:none}
+#pages::-webkit-scrollbar,.page::-webkit-scrollbar,#index ul::-webkit-scrollbar{display:none}
 .page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(var(--safe) + 164px) 24px calc(var(--bar) + 36px)}
 #pages{-webkit-user-select:none;user-select:none}
 #pages.dragging{scroll-snap-type:none;cursor:grabbing}
 .drop{display:block;margin:28px auto 0;padding:0 16px;border:0;background:none;color:var(--deep);font-size:15px;font-weight:500}
 #examples{width:100%;margin-top:10px}
 .page ul,#index ul{list-style:none;margin:0;padding:0}
-.cap{height:44px;min-height:44px;display:flex;align-items:center;margin:0;padding:0 16px;border-radius:22px;font-size:15px;font-weight:600;line-height:1;letter-spacing:-.01em}
-#list .cap{top:calc(12px + var(--safe));z-index:2}
 /* Solo para VoiceOver: el título de la pantalla y el tipo que se está viendo. */
 .unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#open-index{right:12px;gap:8px;font-weight:500}
-#open-index svg{width:15px;height:15px;fill:none;stroke:var(--deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* La escala: una rayita por tipo, y la verde sigue al dedo. */
+#open-index{position:absolute;z-index:2;top:calc(12px + var(--safe));right:16px;display:flex;align-items:center;justify-content:flex-end;min-width:44px;height:44px;min-height:44px;padding:0 8px;border:0;border-radius:4px;background:none;-webkit-tap-highlight-color:transparent}
+#open-index:active{opacity:.5}
+#open-index i{flex:none;width:2px;height:11px;border-radius:1px;background:#97a59d}
 /* Los nombres forman una sola línea que se desplaza: el siguiente asoma. */
 #titles{position:absolute;top:calc(var(--safe) + 64px);left:24px;display:flex;align-items:baseline;gap:28px;white-space:nowrap;pointer-events:none;transform-origin:0 0;will-change:transform}
-#titles button{flex:none;min-height:0;padding:0;border:0;border-radius:4px;background:none;overflow:hidden;text-overflow:ellipsis;font-size:54px;font-weight:600;line-height:64px;letter-spacing:-.045em;-webkit-tap-highlight-color:transparent}
-#list-empty{position:absolute;top:calc(var(--safe) + 96px);left:24px;right:24px;margin:0;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.03em}
+#titles button{flex:none;min-height:0;padding:0 0 12px;border:0;border-radius:4px;background:none;overflow:hidden;text-overflow:ellipsis;font-size:57px;font-weight:300;line-height:64px;letter-spacing:-.035em;-webkit-tap-highlight-color:transparent}
+#list-empty{position:absolute;top:calc(var(--safe) + 96px);left:24px;right:24px;margin:0;font-size:30px;font-weight:300;line-height:1.2;letter-spacing:-.02em}
 .row{position:relative;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:16px;width:100%;min-height:76px;padding:13px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400;line-height:1.35;-webkit-tap-highlight-color:transparent}
 .row:active{opacity:.5}
 .page li+li .row::before{content:"";position:absolute;top:0;left:34px;right:0;border-top:.5px solid #0f5c4333}
 .row svg{width:18px;height:23px}
 .row .what>*{display:block;overflow-wrap:anywhere}
-.row .what b{font-size:20px;font-weight:500;line-height:1.2;letter-spacing:-.02em}
+.row .what b{font-size:21px;font-weight:400;line-height:1.2;letter-spacing:-.005em}
 .row .what span{margin-top:3px;font-size:15px;color:var(--soft)}
 .row .what i{font-style:normal;color:var(--deep)}
 .row .score{text-align:right;font-size:15px;color:var(--soft)}
 .row .score>*{display:block}
-.row .score b{font-size:27px;font-weight:400;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.row .score b{font-size:30px;font-weight:300;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums;color:var(--ink)}
 .row .score b+span{margin-top:5px;font-size:13px}
 /* Índice de tipos */
-#index{position:fixed;z-index:4;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:calc(12px + var(--safe)) 24px calc(24px + env(safe-area-inset-bottom));background:#eff4f0d1;-webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);transition:opacity .28s,visibility .28s}
+#index{position:fixed;z-index:4;inset:0;display:flex;flex-direction:column;padding:calc(12px + var(--safe)) 24px 0;background:#eff4f0d1;-webkit-backdrop-filter:blur(34px) saturate(1.6);backdrop-filter:blur(34px) saturate(1.6);transition:opacity .28s,visibility .28s}
 #index[inert]{opacity:0;visibility:hidden}
-#index header{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;margin-right:-12px;pointer-events:none}
-#close-index{pointer-events:auto;border:0;background:#dde6df;color:var(--deep)}
-#index ul{margin-top:8px}
-#index li button{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:6px 0;border:0;border-radius:4px;background:none;font-size:28px;line-height:36px;letter-spacing:-.035em;text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#index header{display:flex;justify-content:flex-end;margin-right:-12px}
+#close-index{min-height:44px;padding:0 12px;border:0;border-radius:4px;background:none;color:var(--deep);font-size:21px;font-weight:400}
+#index ul{flex:1;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:8px 0 calc(24px + env(safe-area-inset-bottom));--mask:linear-gradient(#0000,#000 14px);-webkit-mask:var(--mask);mask:var(--mask)}
+#index li button{display:flex;align-items:baseline;justify-content:space-between;gap:16px;width:100%;min-height:48px;padding:6px 0;border:0;border-radius:4px;background:none;font-size:31px;font-weight:300;line-height:36px;letter-spacing:-.035em;text-align:left;-webkit-tap-highlight-color:transparent;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 #index[inert] li button{transform:translateY(14px)}
 #index .food{overflow-wrap:anywhere}
 #index .count{font-size:17px;font-weight:400;letter-spacing:0;color:var(--soft);font-variant-numeric:tabular-nums}
