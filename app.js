@@ -69,7 +69,7 @@ function drawChecks() {
     li.append(b, label);
     return li;
   }));
-  $('log').textContent = errors.join('\n\n') || 'Ninguno';
+  $('log').textContent = errors.join('\n\n') || 'Sin mensajes de error';
 }
 
 // Google explica sus fallos (clave, cuota, API sin activar) solo por consola.
@@ -87,7 +87,7 @@ const VIEW = 'vista';
 let view = 'map';
 try { if (sessionStorage.getItem(VIEW) === 'list') view = 'list'; } catch { /* se abre en el mapa */ }
 let waiting = null; // versión nueva pendiente de que se cierre el panel
-const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'about-sheet', 'checks-sheet'];
+const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'info-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
@@ -120,8 +120,8 @@ function drawView() {
   $('list').hidden = !inList;
   if (inList) drawList(); // con la lista a la vista: necesita medir los nombres
   document.body.classList.toggle('listing', inList);
-  // La lista tapa el mapa y sus botones: tampoco deben recibir el foco.
-  for (const id of ['map-frame', 'open-checks', 'update', 'legend']) $(id).inert = inList;
+  // La lista tapa el mapa y su botón: tampoco deben recibir el foco.
+  for (const id of ['map-frame', 'open-info']) $(id).inert = inList;
 }
 
 // Se ve sobre el mapa, la lista y el alta. Las fichas y los demás paneles la tapan.
@@ -179,14 +179,7 @@ function pin(state) {
 const stateOf = (p) => ['pending', 'one', 'both'][p.who.length];
 const stateText = (p) => p.who.length === 2 ? 'Habéis ido los dos' : p.who.length ? `Solo ha ido ${p.who[0]}` : 'Pendiente';
 
-$('legend').append(...[['pending', 'Pendiente'], ['one', 'Uno'], ['both', 'Los dos']].map(([s, t]) => {
-  const span = document.createElement('span');
-  span.append(pin(s), t);
-  return span;
-}));
-$('legend').insertAdjacentHTML('beforeend', '<svg class="info" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.2v4.6M10 6.3h.01"/></svg>');
-$('legend').onclick = () => show('about-sheet');
-$('about-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one', 'Solo ha ido uno de los dos'], ['both', 'Habéis ido los dos']].map(([s, t]) => {
+$('info-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one', 'Solo ha ido uno de los dos'], ['both', 'Habéis ido los dos']].map(([s, t]) => {
   const li = document.createElement('li');
   li.append(pin(s), t);
   return li;
@@ -461,7 +454,7 @@ async function startMap() {
   const broken = (message) => {
     check('map', false);
     report(message);
-    notice('El mapa no se ha cargado. Tus restaurantes están guardados. Pulsa ↻ o abre "Prueba" para ver el error.', true);
+    notice('El mapa no se ha cargado. Tus restaurantes están guardados. Toca la ⓘ de arriba para reintentarlo o copiar el error.', true);
   };
   const slow = setTimeout(() => broken(`El mapa no se ha dibujado en 20 segundos (alto: ${$('map').offsetHeight} px).`), 20000);
   try {
@@ -483,7 +476,7 @@ async function startMap() {
 }
 
 // La licencia deja ocultar el crédito a los cinco segundos o al mover o tocar el
-// mapa, si después se puede consultar: está en «Sobre el mapa», en la leyenda.
+// mapa, si después se puede consultar: está en «Información», en la ⓘ del mapa.
 function hideCredit() { document.body.classList.add('credit-off'); }
 
 function drawPins() {
@@ -511,7 +504,7 @@ window.gm_authFailure = () => {
   check('google', false);
   $('key-error').textContent = 'Google ha rechazado esta clave. Revisa que esté completa y vuelve a pegarla.';
   $('key-error').hidden = false;
-  show('key-screen');
+  showKey();
 };
 
 async function startGoogle(key) {
@@ -847,8 +840,15 @@ $('c-delete').onclick = () => {
 
 /* ---------- Arranque ---------- */
 
-$('open-checks').onclick = () => show('checks-sheet');
-$('change-key').onclick = () => { $('key-error').hidden = true; show('key-screen'); };
+$('open-info').onclick = () => {
+  $('update').textContent = checks.map[1] === false ? 'Volver a cargar el mapa' : 'Buscar una versión nueva';
+  $('copy').textContent = 'Copiar resultado';
+  show('info-sheet');
+};
+const showKey = () => show('key-screen');
+$('change-key').onclick = () => { $('key-error').hidden = true; showKey(); };
+// Sin clave guardada también se puede cerrar: el mapa y la lista no la necesitan.
+$('key-close').onclick = () => { $('key-input').value = ''; show(null); };
 $('copy').onclick = async () => {
   const lines = Object.values(checks).map(([label, ok]) => `${label}: ${ok === null ? 'sin probar' : ok ? 'funciona' : 'falla'}`);
   // La clave no debe salir del móvil aunque Google la repita en un error.
@@ -901,18 +901,17 @@ function autoUpdate(latest) {
   return true;
 }
 
+// Vive en «Información», por si falla la automática. Contesta en el propio botón,
+// porque el panel tapa los avisos.
 $('update').onclick = async () => {
-  $('update').disabled = true;
-  notice('Buscando una versión nueva…');
+  const b = $('update');
+  b.disabled = true;
+  b.textContent = 'Buscando…';
   const latest = await latestVersion();
-  $('update').disabled = false;
-  if (!latest) return notice('No se ha podido comprobar. Revisa la conexión.');
-  if (latest === VERSION) {
-    // Con el mapa roto, el botón sirve también para reintentar.
-    if (checks.map[1] === false) return goTo(latest);
-    return notice(`Ya tienes la última versión, la ${VERSION}.`);
-  }
-  goTo(latest);
+  b.disabled = false;
+  // Con el mapa roto sirve también para reintentar.
+  if (latest && (latest !== VERSION || checks.map[1] === false)) return goTo(latest);
+  b.textContent = latest ? 'Ya tienes la última versión' : 'Sin conexión. Reintentar';
 };
 
 // Con la app a la vista se comprueba cada minuto, y también al volver a ella. Si
@@ -936,7 +935,7 @@ async function boot() {
   if (autoUpdate(await latestVersion())) return;
   startMap();
   const savedKey = localStorage.getItem(KEY);
-  if (savedKey) startGoogle(savedKey); else show('key-screen');
+  if (savedKey) startGoogle(savedKey); else showKey();
   const before = localStorage.getItem('restaurantes-prueba-version');
   if (before !== VERSION) {
     localStorage.setItem('restaurantes-prueba-version', VERSION);

@@ -14,14 +14,12 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
 
-<button id="open-checks" class="float top" type="button">Prueba</button>
-<button id="update" class="float update" type="button" aria-label="Actualizar la app">↻</button>
-<button id="legend" class="float legend" type="button" aria-label="Sobre el mapa: qué significa cada icono y de dónde salen los datos"></button>
+<button id="open-info" type="button" aria-label="Información del mapa y de la app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.6M12 7.6v.01"/></svg></button>
 <p id="notice" class="float notice" role="status" hidden></p>
 
 <section id="list" aria-labelledby="list-title" hidden>
@@ -45,19 +43,20 @@
   <ul id="index-list"></ul>
 </section>
 
-<section id="key-screen" class="sheet full" hidden>
-  <h1>Falta la clave de Google</h1>
-  <p>Pega aquí tu Maps Demo Key. Se guarda solo en este móvil.</p>
+<section id="key-screen" class="sheet" aria-labelledby="key-title" hidden>
+  <div class="streets"></div>
+  <header><p>Google</p><button id="key-close" class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
+  <h2 id="key-title">Clave</h2>
+  <p class="hint">Pega aquí tu Maps Demo Key. Se guarda solo en este móvil.</p>
   <form id="key-form">
-    <label for="key-input">Clave</label>
-    <input id="key-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…">
-    <p id="key-error" class="error" hidden></p>
-    <button class="primary" type="submit">Guardar clave</button>
+    <input id="key-input" aria-label="Clave de Google" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="AIza…">
+    <p id="key-error" class="error" role="alert" hidden></p>
+    <button type="submit">Guardar</button>
   </form>
-  <p><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Conseguir la clave en Google</a></p>
+  <p class="hint"><a href="https://developers.google.com/maps/demo-key" target="_blank" rel="noopener">Conseguir la clave en Google</a></p>
 </section>
 
-<section id="edit-sheet" class="sheet full" aria-labelledby="edit-title" hidden>
+<section id="edit-sheet" class="sheet" aria-labelledby="edit-title" hidden>
   <div class="streets"></div>
   <header><h2 id="edit-title">Nuevo restaurante</h2><button id="edit-close" type="button" aria-label="Cerrar"><b hidden>¿Descartar?</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
   <form id="search-form" novalidate>
@@ -87,7 +86,7 @@
   </form>
 </section>
 
-<section id="card-sheet" class="sheet full" aria-labelledby="c-name" hidden>
+<section id="card-sheet" class="sheet" aria-labelledby="c-name" hidden>
   <div class="streets"></div>
   <header><p id="c-food"></p><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
   <h2 id="c-name"></h2>
@@ -99,24 +98,24 @@
   <div id="c-actions"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
 </section>
 
-<section id="about-sheet" class="sheet" hidden>
-  <header><h2>Sobre el mapa</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
-  <ul id="about-pins"></ul>
+<section id="info-sheet" class="sheet" aria-labelledby="info-title" hidden>
+  <div class="streets"></div>
+  <header><p>Versión <span id="version"></span></p><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
+  <h2 id="info-title">Información</h2>
+  <ul id="info-pins"></ul>
   <p class="hint">Datos del mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, con licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>, a través de <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>. Incluye datos de TomTom.</p>
-</section>
-
-<section id="checks-sheet" class="sheet" hidden>
-  <header><h2>Resultado de la prueba</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
-  <p class="hint">Versión <span id="version"></span></p>
-  <ul id="checks"></ul>
-  <details><summary>Mensajes de error</summary><pre id="log">Ninguno</pre></details>
-  <div class="pair"><button id="copy" type="button">Copiar resultado</button><button id="change-key" type="button">Cambiar clave</button></div>
-  <button id="examples" type="button"></button>
-  <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
+  <div id="info-actions">
+    <button id="update" type="button"></button>
+    <button id="examples" type="button"></button>
+    <button id="change-key" type="button">Cambiar la clave de Google</button>
+    <button id="copy" type="button"></button>
+  </div>
+  <details><summary>Ver el resultado de la prueba</summary><ul id="checks"></ul><pre id="log"></pre></details>
+  <p class="hint">Los restaurantes se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=31"></script>
-<script src="ejemplos.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="mapa.js?v=32"></script>
+<script src="ejemplos.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
