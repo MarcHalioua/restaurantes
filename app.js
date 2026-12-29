@@ -244,12 +244,6 @@ function groupByFood() {
   return [...groups.values()].sort((a, b) => byText(a.food, b.food));
 }
 
-function countText({ items }) {
-  const pending = items.filter((p) => !p.who.length).length;
-  if (items.length === 1) return pending ? '1 restaurante, pendiente' : '1 restaurante';
-  return `${items.length} restaurantes${pending ? `, ${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}` : ''}`;
-}
-
 // Una página por tipo de comida. `list` guarda lo que hace falta para moverlas.
 const FOOD = 'vista-tipo';
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -278,7 +272,6 @@ function drawList() {
     toggleIndex(false);
   }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
   $('list-empty').hidden = list.groups.length > 0;
-  $('list-count').hidden = !list.groups.length;
   $('open-index').hidden = list.groups.length < 2;
   list.now = -1;
   if (!list.groups.length) return;
@@ -330,18 +323,15 @@ function moveList() {
   const i = Math.floor(x), j = Math.min(i + 1, last), near = Math.round(x);
   const shrunk = (n) => clamp(list.pages[n].scrollTop / 96);
   const c = mix(shrunk(i), shrunk(j), x - i), size = 1 - c * .48;
-  $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 22}px) scale(${size})`;
+  $('titles').style.transform = `translate(${-mix(list.left[i], list.left[j], x - i) * size}px,${-c * 47}px) scale(${size})`;
   list.names.forEach((n, k) => {
     n.style.opacity = k < x - .99 ? 0 : mix(1, k > x ? .14 * (1 - c) : 0, Math.min(1, Math.abs(k - x)));
   });
-  const count = $('list-count');
-  count.style.opacity = clamp(1 - c * 2.4) * clamp(1 - Math.abs(x - near) * 3.2);
-  count.style.transform = `translateY(${-c * 40}px)`;
   if (near !== list.now) {
     list.now = near;
     food = list.groups[near].key;
     try { sessionStorage.setItem(FOOD, food); } catch { /* solo se pierde el recuerdo */ }
-    count.textContent = countText(list.groups[near]);
+    $('list-now').textContent = list.groups[near].food;
     [...$('index-list').children].forEach((li, k) => li.firstChild.toggleAttribute('aria-current', k === near));
     list.names.forEach((n, k) => { n.tabIndex = Math.abs(k - near) > 1 ? -1 : 0; });
   }

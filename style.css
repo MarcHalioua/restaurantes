@@ -45,9 +45,9 @@ legend{margin-top:0}
 @keyframes appear{from{opacity:0}}
 #ground{position:absolute;top:0;left:0;width:1100px;height:520px;background:url(mapa/suelo.webp) 0 0/1100px 620px;will-change:transform}
 #ground-fade{position:absolute;inset:0;background:linear-gradient(#ebf0ec00,#ebf0ec4d calc(var(--safe) + 140px),var(--tint) calc(var(--safe) + 335px))}
-#pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 112px),#000 calc(var(--safe) + 148px));-webkit-mask:var(--mask);mask:var(--mask)}
+#pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 56px),#000 calc(var(--safe) + 92px));-webkit-mask:var(--mask);mask:var(--mask)}
 #pages::-webkit-scrollbar,.page::-webkit-scrollbar,#index::-webkit-scrollbar{display:none}
-.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(var(--safe) + 228px) 24px calc(var(--bar) + 36px)}
+.page{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none;padding:calc(var(--safe) + 164px) 24px calc(var(--bar) + 36px)}
 #pages{-webkit-user-select:none;user-select:none}
 #pages.dragging{scroll-snap-type:none;cursor:grabbing}
 .drop{display:block;margin:28px auto 0;padding:0 16px;border:0;background:none;color:var(--deep);font-size:15px;font-weight:500}
@@ -55,13 +55,13 @@ legend{margin-top:0}
 .page ul,#index ul{list-style:none;margin:0;padding:0}
 .cap{height:44px;min-height:44px;display:flex;align-items:center;margin:0;padding:0 16px;border-radius:22px;font-size:15px;font-weight:600;line-height:1;letter-spacing:-.01em}
 #list .cap{top:calc(12px + var(--safe));z-index:2}
-#list-title{left:12px}
+/* Solo para VoiceOver: el título de la pantalla y el tipo que se está viendo. */
+.unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #open-index{right:12px;gap:8px;font-weight:500}
 #open-index svg{width:15px;height:15px;fill:none;stroke:var(--deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Los nombres forman una sola línea que se desplaza: el siguiente asoma. */
-#titles{position:absolute;top:calc(var(--safe) + 92px);left:24px;display:flex;align-items:baseline;gap:28px;white-space:nowrap;pointer-events:none;transform-origin:0 0;will-change:transform}
+#titles{position:absolute;top:calc(var(--safe) + 64px);left:24px;display:flex;align-items:baseline;gap:28px;white-space:nowrap;pointer-events:none;transform-origin:0 0;will-change:transform}
 #titles button{flex:none;min-height:0;padding:0;border:0;border-radius:4px;background:none;overflow:hidden;text-overflow:ellipsis;font-size:54px;font-weight:600;line-height:64px;letter-spacing:-.045em;-webkit-tap-highlight-color:transparent}
-#list-count{position:absolute;top:calc(var(--safe) + 164px);left:26px;margin:0;font-size:17px;letter-spacing:-.01em;color:var(--soft);pointer-events:none}
 #list-empty{position:absolute;top:calc(var(--safe) + 96px);left:24px;right:24px;margin:0;font-size:28px;font-weight:600;line-height:1.2;letter-spacing:-.03em}
 .row{position:relative;display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:16px;width:100%;min-height:76px;padding:13px 0;border:0;border-radius:0;background:none;text-align:left;font-weight:400;line-height:1.35;-webkit-tap-highlight-color:transparent}
 .row:active{opacity:.5}

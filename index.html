@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -27,10 +27,10 @@
   <div id="ground"></div><div id="ground-fade"></div>
   <div id="pages"></div>
   <p id="list-empty" hidden>Todavía no hay restaurantes. Pulsa + para añadir el primero.</p>
-  <h1 id="list-title" class="float cap">Restaurantes</h1>
+  <h1 id="list-title" class="unseen">Restaurantes</h1>
   <button id="open-index" class="float cap" type="button">Tipos<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg></button>
   <div id="titles"></div>
-  <p id="list-count" role="status"></p>
+  <p id="list-now" class="unseen" role="status"></p>
 </section>
 
 <nav id="tabs" class="float tabs" aria-label="Secciones">
@@ -113,8 +113,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=15"></script>
-<script src="ejemplos.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="mapa.js?v=16"></script>
+<script src="ejemplos.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
