@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -58,7 +58,7 @@
 </section>
 
 <section id="edit-sheet" class="sheet full" hidden>
-  <header><h2 id="edit-title">Nuevo restaurante</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <header><h2 id="edit-title">Nuevo restaurante</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
   <form id="search-form" novalidate>
     <label for="f-name">Nombre</label>
     <div class="search"><input id="f-name" type="text" enterkeyhint="search" autocapitalize="words" autocorrect="off" autocomplete="off"><button id="f-search" type="submit">Buscar</button></div>
@@ -88,7 +88,7 @@
 </section>
 
 <section id="card-sheet" class="sheet" hidden>
-  <header><h2 id="c-name"></h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <header><h2 id="c-name"></h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
   <p id="c-kind" class="hint"></p>
   <p id="c-state"></p>
   <p id="c-street" class="hint"></p>
@@ -99,13 +99,13 @@
 </section>
 
 <section id="about-sheet" class="sheet" hidden>
-  <header><h2>Sobre el mapa</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <header><h2>Sobre el mapa</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
   <ul id="about-pins"></ul>
   <p class="hint">Datos del mapa: © colaboradores de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, con licencia <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>, a través de <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps Foundation</a>. Incluye datos de TomTom.</p>
 </section>
 
 <section id="checks-sheet" class="sheet" hidden>
-  <header><h2>Resultado de la prueba</h2><button class="close" type="button" aria-label="Cerrar">✕</button></header>
+  <header><h2>Resultado de la prueba</h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
   <p class="hint">Versión <span id="version"></span></p>
   <ul id="checks"></ul>
   <details><summary>Mensajes de error</summary><pre id="log">Ninguno</pre></details>
@@ -114,8 +114,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=20"></script>
-<script src="ejemplos.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="mapa.js?v=21"></script>
+<script src="ejemplos.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>

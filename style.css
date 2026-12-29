@@ -102,7 +102,9 @@ legend{margin-top:0}
 .adding #edit-sheet{padding-bottom:calc(var(--bar) + 24px)}
 .adding .notice{z-index:3;bottom:calc(var(--bar) + 12px)}
 .sheet>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.close{flex:none;width:44px;min-height:44px;padding:0;border:0;background:var(--tint);border-radius:50%}
+.sheet>header h2{padding-top:8px}
+.close{flex:none;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;background:var(--tint);border-radius:50%}
+.close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;font-weight:500;border-radius:22px}
 .chips button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
