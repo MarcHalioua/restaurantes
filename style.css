@@ -128,7 +128,19 @@ legend{margin-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;font-weight:500;border-radius:22px}
 .chips button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
-#f-food-other{margin-top:8px}
+/* Palabras que se eligen: la elegida se subraya y las demás se apagan. */
+.pick{font-family:Jost,-apple-system,system-ui,sans-serif}
+.pick legend{margin-bottom:2px;font-size:17px;font-weight:400;color:var(--soft)}
+.words{display:flex;flex-wrap:wrap;gap:0 20px;font-size:27px}
+.columns{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:18px;font-size:24px}
+.words button{min-height:46px;padding:0;border:0;border-radius:4px;background:none;font-weight:300;line-height:1.2;letter-spacing:-.02em;text-align:left;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:color .2s}
+.words button:active{opacity:.5}
+.words:has([aria-pressed=true]) [aria-pressed=false]{color:#75827b}
+.words span{padding-bottom:3px;background:linear-gradient(var(--deep),var(--deep)) 0 100%/0 1.5px no-repeat;transition:background-size .35s cubic-bezier(.2,.8,.2,1)}
+.words [aria-pressed=true] span{background-size:100% 1.5px}
+#f-food-other{height:50px;padding:0;border:0;border-bottom:1.5px solid var(--deep);border-radius:0;background:none;outline:0;caret-color:var(--deep);font-size:25px;font-weight:300;letter-spacing:-.02em}
+#f-food-other::placeholder{color:#75827b;opacity:1}
+@media(prefers-reduced-motion:reduce){.words button,.words span{transition:none}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .pair label{margin-top:0}
 .scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}

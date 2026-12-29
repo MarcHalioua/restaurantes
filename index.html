@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -70,9 +70,9 @@
   <form id="edit-form" hidden novalidate>
     <div id="edit-google"></div>
     <p id="location-status" class="hint" role="status"></p>
-    <fieldset><legend>Categoría, una o varias</legend><div id="f-cats" class="chips"></div></fieldset>
-    <fieldset><legend>Tipo de comida</legend><div id="f-food" class="chips"></div>
-      <input id="f-food-other" autocomplete="off" aria-label="Otro tipo de comida" placeholder="Escribe el tipo" hidden></fieldset>
+    <fieldset class="pick"><legend>Categoría, una o varias</legend><div id="f-cats" class="words"></div></fieldset>
+    <fieldset class="pick"><legend>Tipo de comida</legend><div id="f-food" class="words columns"></div>
+      <input id="f-food-other" autocomplete="off" aria-label="Otro tipo de comida" placeholder="¿Cuál?" hidden></fieldset>
     <label for="f-link">Link de reserva (opcional)</label>
     <input id="f-link" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off">
     <fieldset><legend>¿Quién ha ido? Nadie: queda pendiente</legend><div id="f-who" class="chips"></div></fieldset>
@@ -116,8 +116,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=22"></script>
-<script src="ejemplos.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="mapa.js?v=23"></script>
+<script src="ejemplos.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>

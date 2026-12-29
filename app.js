@@ -610,7 +610,7 @@ function chips(slot, options, selected, multiple, onChange) {
   slot.replaceChildren(...options.map((text) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = text;
+    b.append(el('span', '', text));
     b.setAttribute('aria-pressed', selected.includes(text));
     b.onclick = () => {
       const on = b.getAttribute('aria-pressed') !== 'true';
@@ -644,9 +644,12 @@ function fillForm(p) {
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
   $('f-food-other').value = '';
+  // Alfabético de arriba abajo, en dos columnas.
+  $('f-food').style.gridTemplateRows = `repeat(${Math.ceil((foods.length + 1) / 2)},auto)`;
   chips($('f-food'), [...foods, OTHER], [p.food], false, ([v]) => {
     draft.food = v || '';
     $('f-food-other').hidden = v !== OTHER;
+    if (v === OTHER) $('f-food-other').focus();
   });
   const showVisit = () => {
     $('f-visit').hidden = !draft.who.length;
