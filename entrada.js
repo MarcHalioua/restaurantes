@@ -1,4 +1,4 @@
-/* Entrada: «foodie» se escribe a mano, aparece la aceituna y el logo baja a su sitio
+/* Entrada: «foodie» se escribe a mano, cae la aceituna y el logo baja a su sitio
    mientras asoma el mapa. Solo al abrir la app desde cero.
    Se carga la primera, antes de que se pinte nada, y si falla la app abre igual. */
 (() => {
@@ -20,7 +20,7 @@
   ];
   // El dibujo mide lo mismo que el viewBox de foodie.svg.
   const VX = -202, VY = -758, VW = 2220, VH = 1077;
-  const ESCRIBIR = 1350, PAUSA = 45, OLIVA = 260, BAJAR = 560, ESPERA = 900;
+  const ESCRIBIR = 1350, PAUSA = 45, CAIDA = 360, SUELTA = ESCRIBIR - 300, BAJAR = 560, ESPERA = 900;
   const CLAVE = 'entrada'; // progreso en ms, o «fin»: sobrevive a una recarga, no a cerrar la app
 
   const guardar = (v) => { try { sessionStorage.setItem(CLAVE, v); } catch { /* se verá de nuevo */ } };
@@ -39,7 +39,6 @@
 
   const tinta = new Path2D(TINTA), aceituna = new Path2D(ACEITUNA);
   const suave = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-  const sale = (t) => 1 - (1 - t) ** 3;
 
   /* ---------- Trazos ---------- */
 
@@ -71,6 +70,35 @@
     t.hecho = hasta;
   }
 
+  /* ---------- Aceituna ---------- */
+
+  // Cae mientras se escribe el final de la «e» y bota dos veces, con la misma gravedad en
+  // todo el recorrido. rebote: parte de la velocidad que conserva. giro: grados que le
+  // faltan, al empezar y al acabar cada vuelo, para su inclinación de siempre.
+  const OX = 772, OY = -170, OA = 136, OB = 210, INCLINADA = 32;
+  const vuelos = [{ v: 1, dura: CAIDA, giro: [-100, -26] }];
+  for (const [rebote, giro] of [[.33, [-26, -5]], [.4, [-5, 0]]]) {
+    const v = vuelos.at(-1).v * rebote;
+    vuelos.push({ v, dura: 2 * v * CAIDA, giro });
+  }
+  const OLIVA = vuelos.reduce((s, v) => s + v.dura, 0);
+  const APLASTA = .07, APLASTADA = 90;
+  // De su centro al suelo: al girar, un óvalo se apoya más alto o más bajo.
+  const apoyo = (g) => Math.hypot(OB * Math.cos(g * Math.PI / 180), OA * Math.sin(g * Math.PI / 180));
+
+  // Altura sobre su sitio, giro y aplastamiento a los t ms de soltarla desde lo alto.
+  function caer(t, lejos) {
+    if (t >= OLIVA) return { alto: 0, giro: 0, k: 0 };
+    let i = 0;
+    while (i < vuelos.length - 1 && t >= vuelos[i].dura) t -= vuelos[i++].dura;
+    const { v, dura, giro } = vuelos[i], s = t / CAIDA;
+    return {
+      alto: Math.max(0, lejos * (i ? 2 * v * s - s * s : 1 - s * s)),
+      giro: giro[0] + (giro[1] - giro[0]) * t / dura,
+      k: i && t < APLASTADA ? APLASTA * vuelos[i - 1].v * Math.sin(Math.PI * t / APLASTADA) : 0,
+    };
+  }
+
   /* ---------- Dibujo ---------- */
 
   let dpr, ancho, alto, grande;
@@ -88,11 +116,11 @@
   }
   const colocar = ({ e, x, y }) => c.setTransform(e * dpr, 0, 0, e * dpr, (x - VX * e) * dpr, (y - VY * e) * dpr);
 
-  // f: cuánto ha salido la aceituna. entera: ya no hace falta la máscara.
-  function pintar(sitio, f, entera) {
+  // cae: ms desde que se suelta la aceituna. entera: ya no hace falta la máscara.
+  function pintar(sitio, cae, entera) {
     c.setTransform(1, 0, 0, 1, 0, 0);
-    // Escribiendo solo cambia el hueco del logo: borrar lo demás sería trabajo perdido.
-    if (sitio === grande) c.clearRect(sitio.x * dpr - 9, sitio.y * dpr - 9, mascara.width + 18, mascara.height + 18);
+    // Escribiendo solo cambia la franja del logo, de arriba abajo por la aceituna.
+    if (sitio === grande) c.clearRect(sitio.x * dpr - 9, 0, mascara.width + 18, sitio.y * dpr + mascara.height + 9);
     else c.clearRect(0, 0, lienzo.width, lienzo.height);
     if (!entera) {
       c.drawImage(mascara, Math.round(sitio.x * dpr), Math.round(sitio.y * dpr));
@@ -102,13 +130,15 @@
     c.fillStyle = '#1b211e';
     c.fill(tinta);
     c.globalCompositeOperation = 'source-over';
-    if (f > 0) {
-      const s = .55 + .45 * f;
-      c.globalAlpha = Math.min(1, f * 1.6);
-      c.translate(772, -170); c.rotate(32 * Math.PI / 180); c.scale(s, s);
+    if (cae > 0) {
+      const suelo = OY + apoyo(INCLINADA);
+      const { alto: h, giro, k } = caer(cae, sitio.y / sitio.e + suelo - VY + 20);
+      c.translate(OX, suelo - h);
+      c.scale(1 + k * .6, 1 - k); // se aplasta contra el suelo, no hacia su centro
+      c.translate(0, -apoyo(INCLINADA + giro));
+      c.rotate((INCLINADA + giro) * Math.PI / 180);
       c.fillStyle = '#0f5c43';
       c.fill(aceituna, 'evenodd');
-      c.globalAlpha = 1;
     }
   }
 
@@ -120,7 +150,7 @@
 
   /* ---------- Guion ---------- */
 
-  let ms = Math.min(Number(visto) || 0, ESCRIBIR), antes = 0, retraso = 0, fase = 'escribir', desde = 0, mapaListo = false, acabada = false;
+  let ms = Math.min(Number(visto) || 0, SUELTA), antes = 0, retraso = 0, fase = 'escribir', desde = 0, mapaListo = false, acabada = false;
   let avisar, terminar;
   // app.js espera a esto para el trabajo pesado: así la escritura no da tirones.
   const escrito = new Promise((r) => { avisar = r; });
@@ -165,9 +195,8 @@
     ms += dt;
     if (fase === 'escribir') {
       for (const t of trazos) if (ms > t.desde) avanzar(t, t.largo * suaveTrazo(Math.min(1, (ms - t.desde) / t.dura)));
-      const f = Math.max(0, Math.min(1, (ms - ESCRIBIR) / OLIVA));
-      pintar(grande, sale(f), ms >= ESCRIBIR);
-      if (f === 1) { fase = 'esperar'; desde = ms; avisar(); }
+      pintar(grande, ms - SUELTA, ms >= ESCRIBIR);
+      if (ms >= SUELTA + OLIVA) { fase = 'esperar'; desde = ms; avisar(); }
     } else if (fase === 'esperar') {
       // El mapa se monta con el logo quieto. Si tarda, se sigue sin él.
       if (mapaListo || ms - desde > ESPERA) {
@@ -178,7 +207,7 @@
       const t = Math.min(1, (ms - desde) / BAJAR), f = suave(t), a = grande, b = destino();
       // El tamaño cambia en proporción, para que no parezca que frena al final.
       const e = a.e * (b.e / a.e) ** f, g = (a.e - e) / (a.e - b.e);
-      pintar({ e, x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * f }, 1, true);
+      pintar({ e, x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * f }, OLIVA, true);
       telon.style.opacity = 1 - Math.min(1, t * 1.25);
       if (t === 1) return logoALaVista() ? acabar() : desvanecer(200);
     }
