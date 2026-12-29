@@ -960,8 +960,13 @@ async function boot() {
   $('version').textContent = VERSION;
   drawChecks();
   // Antes de cargar Google, para no gastar dos usos de la clave.
-  if (autoUpdate(await latestVersion())) return;
+  const latest = await latestVersion();
+  // Recargar a media palabra se ve como un parón: se espera a que el logo esté quieto, y la
+  // página nueva sigue desde ahí.
+  if (latest && latest !== VERSION) await window.entrada?.escrito;
+  if (autoUpdate(latest)) return;
   // El mapa y Google dan tirones al arrancar: esperan a que el logo esté escrito y en su sitio.
+  // De aquí a `escrito`, nada de trabajo en este hilo: es lo que se ve moverse.
   descargarMapa();
   await window.entrada?.escrito;
   startMap();

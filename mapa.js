@@ -97,24 +97,41 @@ function estilo(datos, sitios) {
 
 /* ---------- Mapa ---------- */
 
-let datosMapa = null;
+const ficheros = ['parques', 'agua', 'plazas', 'calles', 'callejero', 'nombres'];
+const fichero = (n) => new URL(`mapa/${n}.json?v=${DATOS}`, location.href).href;
 
-// La descarga puede empezar antes que el mapa. Leer los datos es trabajo pesado y se
-// deja para el final, cuando la entrada ya no se mueve.
+// Los datos pesan 9 MB: leerlos aquí congelaba la pantalla. Se bajan en otro hilo mientras
+// se ve la entrada, y luego el mapa los coge de la caché y los lee en su propio hilo.
 let descarga = null;
 function descargarMapa() {
-  descarga = Promise.all(['parques', 'agua', 'plazas', 'calles', 'callejero', 'nombres'].map(async (n) => {
-    const r = await fetch(`mapa/${n}.json?v=${DATOS}`);
-    if (!r.ok) throw new Error(`No se ha podido descargar el mapa (${n}, ${r.status}).`);
-    return [n, await r.text()];
-  }));
+  descarga = new Promise((resolve, reject) => {
+    const codigo = `onmessage = ({ data }) => Promise.all(data.map(async ([n, u]) => {
+      const r = await fetch(u);
+      if (!r.ok) throw new Error(n + ', ' + r.status);
+      await r.arrayBuffer();
+    })).then(() => postMessage(''), (e) => postMessage(String(e.message || e)));`;
+    const url = URL.createObjectURL(new Blob([codigo], { type: 'text/javascript' })), w = new Worker(url);
+    const fin = (error) => {
+      w.terminate();
+      URL.revokeObjectURL(url);
+      if (error) reject(new Error(`No se ha podido descargar el mapa (${error}).`)); else resolve();
+    };
+    w.onmessage = (e) => fin(e.data);
+    w.onerror = () => fin('sin hilo');
+    w.postMessage(ficheros.map((n) => [n, fichero(n)]));
+  });
   descarga.catch(() => {}); // el error sale en crearMapa
 }
-async function cargarDatos() {
-  if (!descarga) descargarMapa();
-  datosMapa = Object.fromEntries((await descarga).map(([n, t]) => [n, JSON.parse(t)]));
-  descarga = null;
-}
+
+// La librería pesa 1 MB: index.html solo la baja, y se ejecuta cuando hace falta.
+let libreria = null;
+const cargarLibreria = () => libreria ||= new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = 'mapa/maplibre-gl.js';
+  s.onload = resolve;
+  s.onerror = () => { libreria = null; reject(new Error('No se ha podido descargar el mapa (maplibre-gl.js).')); };
+  document.head.append(s);
+});
 
 const comoCapa = (sitios) => ({ type: 'FeatureCollection', features: sitios.map((s) => ({
   type: 'Feature', properties: { id: s.id, pin: s.state }, geometry: { type: 'Point', coordinates: [s.lng, s.lat] } })) });
@@ -129,10 +146,11 @@ function limites(sitios) {
 }
 
 async function crearMapa(caja, centro, sitios, alTocar) {
-  await cargarDatos();
+  if (!descarga) descargarMapa();
+  await Promise.all([descarga, cargarLibreria()]);
   const imagenes = await Promise.all(Object.keys(PIN_ESTADOS).map(async (s) => [s, await pinImage(s)]));
   const m = new maplibregl.Map({
-    container: caja, style: estilo(datosMapa, comoCapa(sitios)), center: centro, zoom: 13, minZoom: 9.5, maxZoom: 18, maxBounds: limites(sitios),
+    container: caja, style: estilo(Object.fromEntries(ficheros.map((n) => [n, fichero(n)])), comoCapa(sitios)), center: centro, zoom: 13, minZoom: 9.5, maxZoom: 18, maxBounds: limites(sitios),
     dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: false, fadeDuration: 150,
   });
   m.touchZoomRotate.disableRotation();

@@ -1,5 +1,7 @@
 /* Entrada: «foodie» se escribe a mano, cae la aceituna y el logo baja a su sitio
    mientras asoma el mapa. Solo al abrir la app desde cero.
+   Para que no dé tirones: la escritura repinta solo el trocito que avanza, y la aceituna y la
+   bajada son animaciones de transform y opacity, que el móvil mueve aunque la página esté ocupada.
    Se carga la primera, antes de que se pinte nada, y si falla la app abre igual. */
 (() => {
   'use strict';
@@ -21,7 +23,7 @@
   // El dibujo mide lo mismo que el viewBox de foodie.svg.
   const VX = -202, VY = -758, VW = 2220, VH = 1077;
   const ESCRIBIR = 1350, PAUSA = 45, CAIDA = 360, SUELTA = ESCRIBIR - 300, BAJAR = 560, ESPERA = 900;
-  const CLAVE = 'entrada'; // progreso en ms, o «fin»: sobrevive a una recarga, no a cerrar la app
+  const CLAVE = 'entrada'; // progreso en ms, «escrito» o «fin»: sobrevive a una recarga, no a cerrar la app
 
   const guardar = (v) => { try { sessionStorage.setItem(CLAVE, v); } catch { /* se verá de nuevo */ } };
   let visto = null;
@@ -32,10 +34,11 @@
   const caja = document.createElement('div');
   caja.id = 'intro';
   caja.setAttribute('aria-hidden', 'true');
-  caja.innerHTML = '<i></i><canvas></canvas>';
-  const telon = caja.firstChild, lienzo = caja.lastChild, c = lienzo.getContext('2d');
-  const mascara = document.createElement('canvas'), m = mascara.getContext('2d');
-  if (!c || !m) return;
+  caja.innerHTML = '<i></i><div><canvas></canvas><canvas></canvas></div>';
+  const [telon, logo] = caja.children, [lienzo, oliva] = logo.children;
+  const mascara = document.createElement('canvas'), molde = document.createElement('canvas');
+  const [c, o, m, t2] = [lienzo, oliva, mascara, molde].map((l) => l.getContext('2d'));
+  if (!c || !t2 || !caja.animate) return;
 
   const tinta = new Path2D(TINTA), aceituna = new Path2D(ACEITUNA);
   const suave = (t) => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
@@ -57,6 +60,8 @@
   function avanzar(t, hasta) {
     const { p, l } = t;
     let i = 1;
+    const z = [1e9, 1e9, -1e9, -1e9]; // zona tocada
+    if (hasta <= t.hecho) return null;
     while (i < l.length - 1 && l[i] <= t.hecho) i++;
     for (; i < l.length && l[i - 1] < hasta; i++) {
       const k = i * 3, d = l[i] - l[i - 1] || 1, a = Math.max(0, (t.hecho - l[i - 1]) / d), b = Math.min(1, (hasta - l[i - 1]) / d);
@@ -66,8 +71,13 @@
       m.moveTo(en(a, 0), en(a, 1));
       m.lineTo(en(b, 0) + .01, en(b, 1));
       m.stroke();
+      for (const f of [a, b]) {
+        const x = en(f, 0), y = en(f, 1), g = en(b, 2) + 6;
+        z[0] = Math.min(z[0], x - g); z[1] = Math.min(z[1], y - g); z[2] = Math.max(z[2], x + g); z[3] = Math.max(z[3], y + g);
+      }
     }
     t.hecho = hasta;
+    return z;
   }
 
   /* ---------- Aceituna ---------- */
@@ -101,45 +111,68 @@
 
   /* ---------- Dibujo ---------- */
 
-  let dpr, ancho, alto, grande;
+  // molde: la palabra entera. mascara: por dónde ha pasado el bolígrafo. lienzo: su cruce.
+  // La aceituna va aparte, dibujada una vez en su inclinación final.
+  let dpr, grande;
   function medir() {
     dpr = Math.min(3, devicePixelRatio || 1);
-    ancho = innerWidth; alto = innerHeight;
-    lienzo.width = Math.round(ancho * dpr); lienzo.height = Math.round(alto * dpr);
-    lienzo.style.width = `${ancho}px`; lienzo.style.height = `${alto}px`;
-    const e = Math.min(ancho * .74, 340) / VW;
-    grande = { e, x: (ancho - VW * e) / 2, y: alto * .45 - VH * e / 2 };
-    mascara.width = Math.ceil(VW * e * dpr); mascara.height = Math.ceil(VH * e * dpr);
-    m.setTransform(e * dpr, 0, 0, e * dpr, -VX * e * dpr, -VY * e * dpr);
+    const px = (v) => Math.round(v * dpr) / dpr, e = Math.min(innerWidth * .74, 340) / VW;
+    grande = { e, x: px((innerWidth - VW * e) / 2), y: px(innerHeight * .45 - VH * e / 2) };
+    const caber = (l, x, y, w, h) => {
+      l.width = Math.ceil(w * dpr); l.height = Math.ceil(h * dpr);
+      l.style.cssText = `left:${x}px;top:${y}px;width:${l.width / dpr}px;height:${l.height / dpr}px`;
+    };
+    for (const l of [lienzo, mascara, molde]) caber(l, 0, 0, VW * e, VH * e);
+    for (const l of [m, t2]) l.setTransform(e * dpr, 0, 0, e * dpr, -VX * e * dpr, -VY * e * dpr);
+    logo.style.cssText = `left:${grande.x}px;top:${grande.y}px`;
     m.lineCap = 'round';
-    for (const t of trazos) t.hecho = 0;
+    t2.fillStyle = '#1b211e';
+    t2.fill(tinta);
+    const lado = OB + 12, x = px((OX - lado - VX) * e), y = px((OY - lado - VY) * e);
+    caber(oliva, x, y, 2 * lado * e, 2 * lado * e);
+    // El centro de giro, donde está de verdad el centro de la aceituna.
+    const cx = (OX - VX) * e - x, cy = (OY - VY) * e - y;
+    oliva.style.transformOrigin = `${cx}px ${cy}px`;
+    o.setTransform(e * dpr, 0, 0, e * dpr, cx * dpr, cy * dpr);
+    o.rotate(INCLINADA * Math.PI / 180);
+    o.fillStyle = '#0f5c43';
+    o.fill(aceituna, 'evenodd');
+    oliva.style.visibility = 'hidden';
   }
-  const colocar = ({ e, x, y }) => c.setTransform(e * dpr, 0, 0, e * dpr, (x - VX * e) * dpr, (y - VY * e) * dpr);
 
-  // cae: ms desde que se suelta la aceituna. entera: ya no hace falta la máscara.
-  function pintar(sitio, cae, entera) {
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    // Escribiendo solo cambia la franja del logo, de arriba abajo por la aceituna.
-    if (sitio === grande) c.clearRect(sitio.x * dpr - 9, 0, mascara.width + 18, sitio.y * dpr + mascara.height + 9);
-    else c.clearRect(0, 0, lienzo.width, lienzo.height);
-    if (!entera) {
-      c.drawImage(mascara, Math.round(sitio.x * dpr), Math.round(sitio.y * dpr));
-      c.globalCompositeOperation = 'source-in';
-    }
-    colocar(sitio);
-    c.fillStyle = '#1b211e';
-    c.fill(tinta);
-    c.globalCompositeOperation = 'source-over';
-    if (cae > 0) {
-      const suelo = OY + apoyo(INCLINADA);
-      const { alto: h, giro, k } = caer(cae, sitio.y / sitio.e + suelo - VY + 20);
-      c.translate(OX, suelo - h);
-      c.scale(1 + k * .6, 1 - k); // se aplasta contra el suelo, no hacia su centro
-      c.translate(0, -apoyo(INCLINADA + giro));
-      c.rotate((INCLINADA + giro) * Math.PI / 180);
-      c.fillStyle = '#0f5c43';
-      c.fill(aceituna, 'evenodd');
-    }
+  // Repinta solo la zona por la que acaba de pasar el bolígrafo.
+  function pintar([x0, y0, x1, y1]) {
+    const k = grande.e * dpr, x = Math.max(0, Math.floor((x0 - VX) * k)), y = Math.max(0, Math.floor((y0 - VY) * k));
+    const w = Math.min(lienzo.width, Math.ceil((x1 - VX) * k)) - x, h = Math.min(lienzo.height, Math.ceil((y1 - VY) * k)) - y;
+    if (w <= 0 || h <= 0) return;
+    c.save();
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.clip();
+    c.clearRect(x, y, w, h);
+    c.drawImage(mascara, x, y, w, h, x, y, w, h);
+    c.globalCompositeOperation = 'source-in';
+    c.drawImage(molde, x, y, w, h, x, y, w, h);
+    c.restore();
+  }
+  function entera() {
+    c.clearRect(0, 0, lienzo.width, lienzo.height);
+    c.drawImage(molde, 0, 0);
+  }
+
+  // La caída, calculada entera de antemano y entregada al móvil.
+  const fotogramas = (dura, f) => {
+    const n = Math.ceil(dura / 1000 * 120);
+    return Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  };
+  function soltar() {
+    const { e, y } = grande, lejos = y / e + OY - VY + apoyo(INCLINADA) + 20;
+    oliva.style.visibility = '';
+    return oliva.animate(fotogramas(OLIVA, (t) => {
+      const { alto, giro, k } = caer(t * OLIVA, lejos);
+      // De fuera adentro: altura, aplastamiento contra el suelo (no hacia su centro) y giro.
+      return { transform: `translateY(${(apoyo(INCLINADA) - alto) * e}px) scale(${1 + k * .6},${1 - k}) translateY(${-apoyo(INCLINADA + giro) * e}px) rotate(${giro}deg)` };
+    }), { duration: OLIVA });
   }
 
   // Donde el navegador pinta foodie.svg dentro de su <img>.
@@ -150,12 +183,13 @@
 
   /* ---------- Guion ---------- */
 
-  let ms = Math.min(Number(visto) || 0, SUELTA), antes = 0, retraso = 0, fase = 'escribir', desde = 0, mapaListo = false, acabada = false;
+  const quieto = visto === 'escrito'; // la página se ha recargado con el logo ya escrito
+  let ms = Math.min(Number(visto) || 0, SUELTA), antes = 0, retraso = 0, fase = 'escribir', mapaListo = false, acabada = false, caida = null;
   let avisar, terminar;
   // app.js espera a esto para el trabajo pesado: así la escritura no da tirones.
   const escrito = new Promise((r) => { avisar = r; });
   const fin = new Promise((r) => { terminar = r; });
-  window.entrada = { escrito, fin, mapa() { mapaListo = true; } };
+  window.entrada = { escrito, fin, mapa() { mapaListo = true; bajar(); } };
 
   function acabar() {
     if (acabada) return;
@@ -166,7 +200,6 @@
     document.documentElement.classList.remove('entrando');
     caja.remove();
     terminar();
-    removeEventListener('resize', medir);
   }
   // Sin sitio al que bajar (toque, o un panel encima del mapa), se desvanece.
   function desvanecer(dura) {
@@ -186,46 +219,71 @@
   };
 
   function paso(ahora) {
-    if (acabada || fase === 'fuera') return;
+    if (acabada || fase !== 'escribir') return;
     // Un fotograma lento frena la escritura en vez de saltarse un trozo. Pero si el móvil va
     // muy justo y ya se ha retrasado medio segundo, se acelera: la entrada no puede eternizarse.
     const real = antes ? ahora - antes : 0, dt = Math.min(retraso > 500 ? 90 : 34, real);
     retraso += real - dt;
     antes = ahora;
     ms += dt;
-    if (fase === 'escribir') {
-      for (const t of trazos) if (ms > t.desde) avanzar(t, t.largo * suaveTrazo(Math.min(1, (ms - t.desde) / t.dura)));
-      pintar(grande, ms - SUELTA, ms >= ESCRIBIR);
-      if (ms >= SUELTA + OLIVA) { fase = 'esperar'; desde = ms; avisar(); }
-    } else if (fase === 'esperar') {
-      // El mapa se monta con el logo quieto. Si tarda, se sigue sin él.
-      if (mapaListo || ms - desde > ESPERA) {
-        if (!logoALaVista()) return desvanecer(300);
-        fase = 'bajar'; desde = ms;
-      }
-    } else {
-      const t = Math.min(1, (ms - desde) / BAJAR), f = suave(t), a = grande, b = destino();
-      // El tamaño cambia en proporción, para que no parezca que frena al final.
-      const e = a.e * (b.e / a.e) ** f, g = (a.e - e) / (a.e - b.e);
-      pintar({ e, x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * f }, OLIVA, true);
-      telon.style.opacity = 1 - Math.min(1, t * 1.25);
-      if (t === 1) return logoALaVista() ? acabar() : desvanecer(200);
+    for (const t of trazos) {
+      const zona = ms > t.desde && t.hecho < t.largo && avanzar(t, t.largo * suaveTrazo(Math.min(1, (ms - t.desde) / t.dura)));
+      if (zona) pintar(zona);
     }
+    if (ms >= SUELTA && !caida) {
+      caida = soltar();
+      caida.onfinish = escribirHecho;
+    }
+    if (ms >= ESCRIBIR) return entera();
     requestAnimationFrame(paso);
+  }
+
+  function escribirHecho() {
+    if (acabada || fase !== 'escribir') return;
+    fase = 'esperar';
+    performance.mark('entrada-escrito');
+    guardar('escrito');
+    entera();
+    avisar();
+    // El mapa se monta con el logo quieto. Si tarda, se sigue sin él.
+    setTimeout(() => { mapaListo = true; bajar(); }, ESPERA);
+  }
+
+  function bajar() {
+    if (acabada || fase !== 'esperar' || !mapaListo) return;
+    if (!logoALaVista()) return desvanecer(300);
+    fase = 'bajar';
+    const a = grande, b = destino(), opciones = { duration: BAJAR, fill: 'forwards' };
+    telon.animate([{ opacity: 1 }, { opacity: 0, offset: .8 }, { opacity: 0 }], opciones);
+    logo.animate(fotogramas(BAJAR, (t) => {
+      // El tamaño cambia en proporción, para que no parezca que frena al final.
+      const f = suave(t), e = a.e * (b.e / a.e) ** f, g = (a.e - e) / (a.e - b.e);
+      return { transform: `translate(${(b.x - a.x) * g}px,${(b.y - a.y) * f}px) scale(${e / a.e})` };
+    }), opciones).onfinish = () => desvanecer(120); // sobre el logo de verdad, ya en su sitio
   }
   const suaveTrazo = (t) => t + .1 * Math.sin(2 * Math.PI * t) * -1; // arranca y frena un poco
 
   document.documentElement.classList.add('entrando');
   document.body.append(caja);
   medir();
-  addEventListener('resize', medir);
+  if (quieto) { entera(); oliva.style.visibility = ''; }
   caja.addEventListener('pointerdown', () => desvanecer(220));
-  // Pase lo que pase, a los seis segundos la app queda a la vista.
-  const tope = setTimeout(acabar, 6000);
-  addEventListener('pagehide', () => { if (!acabada && fase !== 'fuera') guardar(String(Math.round(ms))); });
-  // Empieza con los programas ya leídos, que es lo que podría dar un tirón.
+  // Pase lo que pase, a los siete segundos la app queda a la vista.
+  const tope = setTimeout(acabar, 7000);
+  addEventListener('pagehide', () => { if (!acabada && fase === 'escribir') guardar(String(Math.round(ms))); });
+  // Al abrir, el móvil va cargado: se empieza cuando ya da dos fotogramas seguidos a tiempo.
+  let previo = 0, buenos = 0;
+  const limite = performance.now() + 900;
+  const calma = (ahora) => {
+    buenos = previo && ahora - previo < 24 ? buenos + 1 : 0;
+    previo = ahora;
+    if (buenos < 2 && performance.now() < limite) return requestAnimationFrame(calma);
+    if (quieto) return escribirHecho();
+    performance.mark('entrada-escribe'); // marcas para medir la fluidez
+    requestAnimationFrame(paso);
+  };
   let empezada = false;
-  const empezar = () => { if (!empezada) { empezada = true; requestAnimationFrame(paso); } };
+  const empezar = () => { if (!empezada) { empezada = true; requestAnimationFrame(calma); } };
   addEventListener('DOMContentLoaded', empezar);
   setTimeout(empezar, 700);
 })();
