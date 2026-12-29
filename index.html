@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -73,7 +73,7 @@
     <fieldset class="pick"><legend>Categoría, una o varias</legend><div id="f-cats" class="words"></div></fieldset>
     <fieldset class="pick"><legend>Tipo de comida</legend><div id="f-food" class="words columns"></div>
       <input id="f-food-other" autocomplete="off" aria-label="Otro tipo de comida" placeholder="¿Cuál?" hidden></fieldset>
-    <fieldset class="pick"><legend>¿Quién ha ido? Nadie: queda pendiente</legend><div id="f-who" class="words"></div></fieldset>
+    <fieldset class="pick"><legend>¿Quién ha ido?</legend><div id="f-who" class="words"></div></fieldset>
     <div id="f-visit" hidden>
       <label for="f-date">Fecha de la visita</label>
       <input id="f-date" type="date">
@@ -82,8 +82,6 @@
         <div id="f-claudia-box"><label for="f-claudia">Nota de Claudia</label><select id="f-claudia"></select><i class="mark"></i></div>
       </div>
     </div>
-    <label for="f-link">Link de reserva</label>
-    <input id="f-link" inputmode="url" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="Opcional">
     <p id="edit-error" class="error" role="alert" hidden></p>
     <button id="f-save" type="submit">Guardar</button>
   </form>
@@ -116,8 +114,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=24"></script>
-<script src="ejemplos.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="mapa.js?v=25"></script>
+<script src="ejemplos.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

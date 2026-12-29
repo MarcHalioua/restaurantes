@@ -640,7 +640,6 @@ function today() {
 
 function fillForm(p) {
   draft = structuredClone(p);
-  $('f-link').value = p.link;
   $('f-date').value = p.date || today();
   $('f-marc').value = p.scores.Marc ?? '';
   $('f-claudia').value = p.scores.Claudia ?? '';
@@ -682,11 +681,10 @@ function openAdd() {
   $('f-name').focus();
 }
 
-// Para comparar con la dirección que Google muestra justo encima.
-function whereText(location) {
-  if (!dentro(location)) return 'Este sitio queda fuera del mapa: el icono saldrá sin calles debajo.';
-  const street = calleDe(location);
-  return street ? `En el mapa saldrá en ${street}.` : 'Ubicación encontrada, pero sin ninguna calle con nombre cerca.';
+// Solo se avisa si algo no va bien.
+function locationProblem(location) {
+  if (!location) return 'Google no ha dado la ubicación de este sitio.';
+  return dentro(location) ? '' : 'Este sitio queda fuera del mapa: el icono saldrá sin calles debajo.';
 }
 
 function choose(placeId) {
@@ -703,16 +701,14 @@ function choose(placeId) {
   else fillForm({ id: placeId, name: '', categories: [], food: '', link: '', who: [], date: '', scores: {}, location: null });
   $('edit-form').hidden = false;
   $('edit-error').hidden = true;
-  $('location-status').textContent = 'Buscando la ubicación…';
+  $('location-status').textContent = '';
   const current = draft;
   googleBox($('edit-google'), placeId, ['name', 'address', 'rating'], (location) => {
     if (draft !== current || current.id !== placeId) return;
     current.location = location;
     current.locatedAt = Date.now();
     check('location', Boolean(location));
-    $('location-status').textContent = location
-      ? whereText(location)
-      : 'Google no ha dado la ubicación de este sitio.';
+    $('location-status').textContent = locationProblem(location);
   });
 }
 
@@ -729,23 +725,13 @@ function openEdit(p) {
   fillForm(p);
 }
 
-function cleanLink(text) {
-  if (!text.trim()) return '';
-  try {
-    const url = new URL(/^https?:\/\//i.test(text.trim()) ? text.trim() : 'https://' + text.trim());
-    return url.hostname.includes('.') ? url.href : null;
-  } catch { return null; }
-}
-
 $('edit-form').onsubmit = (e) => {
   e.preventDefault();
   const food = draft.food === OTHER ? $('f-food-other').value.trim() : draft.food;
-  const link = cleanLink($('f-link').value);
   const name = $('f-name').value.trim();
   const problem = !name ? 'Escribe el nombre.'
     : !draft.categories.length ? 'Elige al menos una categoría.'
     : !food ? 'Elige el tipo de comida.'
-    : link === null ? 'El link de reserva no parece una dirección web.'
     : draft.who.length && !$('f-date').value ? 'Pon la fecha de la visita.'
     : !draft.location ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : '';
   $('edit-error').textContent = problem;
@@ -756,7 +742,8 @@ $('edit-form').onsubmit = (e) => {
   for (const [who, id] of [['Marc', 'f-marc'], ['Claudia', 'f-claudia']]) {
     if (draft.who.includes(who) && $(id).value !== '') scores[who] = Number($(id).value);
   }
-  const p = { ...draft, name, food, link, scores, date: draft.who.length ? $('f-date').value : '' };
+  // El link ya no se pide, pero los que haya se conservan en `draft`.
+  const p = { ...draft, name, food, scores, date: draft.who.length ? $('f-date').value : '' };
   const before = places;
   places = [...places.filter((x) => x.id !== p.id), p];
   if (!save()) {
