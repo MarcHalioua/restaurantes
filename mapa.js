@@ -59,7 +59,7 @@ function estilo(datos, sitios) {
   const fuente = (data) => ({ type: 'geojson', data, tolerance: .3 });
   return {
     version: 8,
-    sources: { ...Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, fuente(v)])), sitios: fuente(sitios) },
+    sources: { ...Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, fuente(v)])), sitios: fuente(sitios), huecos: fuente({ type: 'FeatureCollection', features: [] }) },
     layers: [
       { id: 'tierra', type: 'background', paint: { 'background-color': C.tierra } },
       { id: 'cesped', type: 'fill', source: 'parques', filter: ['all', ['==', ['get', 'k'], 's'], visible], paint: { 'fill-color': C.cesped } },
@@ -87,6 +87,10 @@ function estilo(datos, sitios) {
       { id: 'sitios', type: 'symbol', source: 'sitios', layout: {
         'icon-image': ['get', 'pin'], 'icon-anchor': 'bottom', 'icon-offset': [0, 2.5], 'icon-size': porZoom(11, .44, 13, .6, 15, .84),
         'icon-allow-overlap': true, 'icon-padding': 0, 'symbol-z-order': 'viewport-y' } },
+      // Iconos transparentes bajo el logo y la ⓘ: los nombres se apartan de ellos. La
+      // última capa se coloca primero.
+      { id: 'huecos', type: 'symbol', source: 'huecos', layout: {
+        'icon-image': ['get', 'hueco'], 'icon-allow-overlap': true, 'icon-padding': 0 } },
     ],
   };
 }
@@ -137,6 +141,16 @@ async function crearMapa(caja, centro, sitios, alTocar) {
     if (f) alTocar(f.properties.id);
   });
   return m;
+}
+
+// Cada caja es el hueco de un elemento fijo de la pantalla: { id, x, y, width, height }.
+function apartarNombres(m, cajas) {
+  for (const { id, width, height } of cajas) if (!m.hasImage(id)) {
+    const w = Math.round(width), h = Math.round(height);
+    m.addImage(id, { width: w, height: h, data: new Uint8Array(w * h * 4) });
+  }
+  m.getSource('huecos').setData({ type: 'FeatureCollection', features: cajas.map((c) => ({
+    type: 'Feature', properties: { hueco: c.id }, geometry: { type: 'Point', coordinates: m.unproject([c.x + c.width / 2, c.y + c.height / 2]).toArray() } })) });
 }
 
 function pintarSitios(m, sitios) {

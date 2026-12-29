@@ -461,6 +461,9 @@ async function startMap() {
     map = await crearMapa($('map'), MADRID, pins(), openCard);
     for (const e of ['move', 'resize']) map.on(e, drawLogo);
     drawLogo();
+    map.on('load', clearNames);
+    for (const e of ['moveend', 'resize']) map.on(e, clearNames);
+    map.on('move', () => { if (performance.now() - namesAt > 150) clearNames(); });
     map.on('error', (e) => report('Mapa: ' + (e.error?.message || 'error desconocido')));
     map.once('idle', () => {
       clearTimeout(slow);
@@ -484,6 +487,17 @@ function hideCredit() { document.body.classList.add('credit-off'); }
 function drawPins() {
   if (map?.getSource('sitios')) pintarSitios(map, pins());
   drawLogo();
+}
+
+// Ningún nombre del mapa sale debajo del logo ni de la ⓘ.
+let namesAt = 0;
+function clearNames() {
+  if (!map.getSource('huecos')) return;
+  namesAt = performance.now();
+  apartarNombres(map, ['logo', 'open-info'].map((id) => {
+    const r = (id === 'logo' ? $(id) : $(id).firstElementChild).getBoundingClientRect();
+    return { id, x: r.x - 6, y: r.y - 4, width: r.width + 12, height: r.height + 8 };
+  }));
 }
 
 // Los restaurantes van antes que el logo: se aparta mientras haya un icono debajo.
