@@ -207,7 +207,10 @@ function listRow(p) {
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
   if (label) score.append(el('span', '', label));
-  const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', pin(stateOf(p)), el('span', 'what', el('b', '', p.name), ...(p.example ? [el('i', '', 'Prueba')] : [])), score);
+  // La raya de debajo mide la nota, de 0 a 10. Sin nota, queda vacía.
+  const rule = el('span', 'rule', el('i'));
+  rule.firstChild.style.width = `${(n || 0) * 10}%`;
+  const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', el('span', 'what', el('b', '', p.name), ...(p.example ? [' ', el('i', '', 'Prueba')] : [])), score, rule);
   row.dataset.id = p.id;
   row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
