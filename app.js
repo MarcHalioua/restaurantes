@@ -584,8 +584,9 @@ $('search-form').onsubmit = (e) => {
 };
 
 // Recuadro oficial de Google, sin fotos. Al cargar entrega también la ubicación.
-function googleBox(slot, placeId, parts, onLocation) {
-  const box = document.createElement('gmp-place-details');
+function googleBox(slot, placeId, parts, onLocation, compact) {
+  const box = document.createElement(compact ? 'gmp-place-details-compact' : 'gmp-place-details');
+  if (compact) box.setAttribute('orientation', 'horizontal');
   const request = document.createElement('gmp-place-details-place-request');
   request.setAttribute('place', placeId);
   box.append(request, ...parts.map((t) => document.createElement('gmp-place-' + t)));
@@ -709,7 +710,7 @@ function choose(placeId) {
     current.locatedAt = Date.now();
     check('location', Boolean(location));
     $('location-status').textContent = locationProblem(location);
-  });
+  }, true);
 }
 
 function openEdit(p) {

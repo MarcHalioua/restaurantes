@@ -155,7 +155,23 @@ legend{margin-top:0}
 .scores div{background:var(--tint);border-radius:12px;padding:10px 4px;font-size:13px;color:var(--soft)}
 .scores b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
 gmp-place-details{display:block;width:100%;margin-top:16px;border:1px solid var(--line);border-radius:12px;color-scheme:light}
-gmp-place-search{display:block;width:100%;color-scheme:light;border:1px solid var(--line);border-radius:12px}
+/* Lo que Google deja vestir en el alta. Su nombre y su botón (i) no se pueden
+   quitar ni tapar. --gmp-…-surface sigue opaco: es el fondo de su aviso. */
+gmp-place-search{display:block;color-scheme:light}
+#edit-sheet :is(gmp-place-search,gmp-place-item,gmp-place-details,gmp-place-details-compact){
+  --gmp-mat-font-family:Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-font-title-small:400 22px/1.2 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-font-body-small:400 16px/1.35 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-font-display-small:400 22px/1.2 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-font-body-medium:400 16px/1.35 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-font-label-large:400 17px/1.3 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-color-surface:#f6f9f7;--gmp-mat-color-on-surface:var(--ink);--gmp-mat-color-on-surface-variant:var(--soft);
+  --gmp-mat-color-primary:var(--deep);--gmp-mat-color-secondary-container:transparent;--gmp-mat-color-on-secondary-container:var(--deep);
+  --gmp-mat-color-outline-decorative:#0f5c4324;--gmp-mat-color-neutral-container:#0f5c4314;
+  border:0;border-radius:0;background:transparent;width:auto}
+/* Google deja 12px por dentro; así su texto cae en la misma línea que el resto. */
+#edit-sheet :is(gmp-place-search,gmp-place-details-compact){display:block;margin:0 -12px;max-width:none}
+#edit-sheet gmp-place-details-compact{margin-top:8px}
 #checks{list-style:none;margin:12px 0;padding:0}
 #checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 #checks b{color:var(--soft)}
