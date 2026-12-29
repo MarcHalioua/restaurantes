@@ -773,17 +773,26 @@ function openCard(id) {
   if (!p) return;
   openId = id;
   show('card-sheet');
+  $('c-food').textContent = p.food;
   $('c-name').textContent = p.name;
-  $('c-kind').textContent = `${p.categories.join(', ')} · ${p.food}`;
+  // Si no cabe en una línea al tamaño grande, se reduce y se parte en varias.
+  $('c-name').classList.remove('long');
+  $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
+  $('c-kind').textContent = p.categories.join(', ');
   $('c-state').textContent = stateText(p) + (p.date ? `, ${p.date.split('-').reverse().join('/')}` : '');
   const { Marc, Claudia } = p.scores;
   const joint = Marc !== undefined && Claudia !== undefined ? (Marc + Claudia) / 2 : undefined;
-  $('c-scores').replaceChildren(...[['Marc', Marc], ['Claudia', Claudia], ['Conjunta', joint]].map(([label, n]) => {
-    const d = document.createElement('div');
-    const b = document.createElement('b');
-    b.textContent = n === undefined ? '–' : number(n);
-    d.append(b, label);
-    return d;
+  // Una fila por nota; quien ha ido sin puntuar sale como «Sin nota».
+  const rows = [['Marc', Marc], ['Claudia', Claudia]].filter(([who, n]) => n !== undefined || p.who.includes(who));
+  if (joint !== undefined) rows.push(['Conjunta', joint]);
+  $('c-scores').replaceChildren(...rows.map(([label, n]) => {
+    const rule = el('i');
+    const measure = el('i');
+    measure.style.width = `${(n ?? 0) * 10}%`;
+    rule.append(measure);
+    const row = el('p');
+    row.append(el('span', '', label), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin nota' : number(n)), rule);
+    return row;
   }));
   $('c-link').hidden = !p.link;
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');

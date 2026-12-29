@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div></div>
@@ -87,15 +87,17 @@
   </form>
 </section>
 
-<section id="card-sheet" class="sheet" hidden>
-  <header><h2 id="c-name"></h2><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></header>
-  <p id="c-kind" class="hint"></p>
-  <p id="c-state"></p>
-  <p id="c-street" class="hint"></p>
-  <div id="c-scores" class="scores"></div>
-  <a id="c-link" class="primary" target="_blank" rel="noopener" hidden>Reservar</a>
+<section id="card-sheet" class="sheet full" aria-labelledby="c-name" hidden>
+  <div class="streets"></div>
+  <header><p id="c-food"></p><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
+  <h2 id="c-name"></h2>
+  <p id="c-kind"></p>
+  <p id="c-state" class="hint"></p>
+  <div id="c-scores"></div>
+  <a id="c-link" target="_blank" rel="noopener" hidden>Reservar</a>
   <div id="c-google"></div>
-  <div class="pair"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
+  <p id="c-street" class="hint"></p>
+  <div id="c-actions"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
 </section>
 
 <section id="about-sheet" class="sheet" hidden>
@@ -114,8 +116,8 @@
   <p class="hint">Los restaurantes de esta prueba se guardan solo en este móvil. Todavía no se comparten.</p>
 </section>
 <script src="mapa/maplibre-gl.js"></script>
-<script src="mapa.js?v=26"></script>
-<script src="ejemplos.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="mapa.js?v=27"></script>
+<script src="ejemplos.js?v=27"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

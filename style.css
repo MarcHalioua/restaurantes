@@ -99,17 +99,17 @@ legend{margin-top:0}
 .credit-off .notice{bottom:calc(var(--bar) + 8px)}
 .adding::after{content:"";position:fixed;z-index:2;inset:auto 0 0;height:calc(var(--bar) + 20px);background:linear-gradient(#ebf0ec00,var(--tint) 45%);pointer-events:none}
 /* Alta y edición: el nombre se escribe donde Restaurantes pone el tipo de comida. */
-#edit-sheet{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
+#edit-sheet,#card-sheet{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
 .adding #edit-sheet{padding-bottom:calc(var(--bar) + 24px)}
 /* Encuadre propio: en el de Restaurantes, detrás de la cruz cae una manzana sin
    calles y parecía que la cruz las tapaba. Va anclado a la derecha, como ella. */
 .streets{position:absolute;z-index:-1;inset:0 0 auto;height:calc(335px + env(safe-area-inset-top));background:linear-gradient(#ebf0ec00,#ebf0ec4d 42%,var(--tint)),url(mapa/suelo.webp) right -110px top/1100px 620px no-repeat}
-#edit-sheet>header{align-items:center}
-#edit-title{padding:0;font:400 21px/44px Jost,-apple-system,system-ui,sans-serif;color:var(--soft)}
-#edit-close{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:none;font:400 21px/1 Jost,-apple-system,system-ui,sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+#edit-sheet>header,#card-sheet>header{align-items:center}
+#edit-title,#c-food{margin:0;padding:0;font:400 21px/44px Jost,-apple-system,system-ui,sans-serif;color:var(--soft)}
+#edit-close,#card-sheet .close{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:44px;min-height:44px;margin-right:-4px;padding:0;border:0;border-radius:4px;background:none;font:400 21px/1 Jost,-apple-system,system-ui,sans-serif;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 #edit-close b{font-weight:400;color:var(--deep)}
-#edit-close svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
-#edit-close:active,#f-search:active{opacity:.5}
+#edit-close svg,#card-sheet .close svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round}
+#edit-close:active,#card-sheet .close:active,#f-search:active{opacity:.5}
 #search-form{position:relative}
 #f-name{display:block;height:76px;margin-top:8px;padding:0;border:0;border-radius:0;background:none;outline:0;caret-color:var(--deep);font:300 57px/1.2 Jost,-apple-system,system-ui,sans-serif;letter-spacing:-.035em}
 #f-name::placeholder{color:#75827b;opacity:1}
@@ -125,6 +125,25 @@ legend{margin-top:0}
 .sheet>header h2{padding-top:8px}
 .close{flex:none;display:grid;place-items:center;width:44px;min-height:44px;padding:0;border:0;background:var(--tint);border-radius:50%}
 .close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* Ficha: el nombre donde el alta lo escribe, y las notas como en Restaurantes. */
+#card-sheet{font-family:Jost,-apple-system,system-ui,sans-serif}
+#card-sheet .hint{font-size:17px;line-height:1.3}
+#c-name{margin-top:8px;padding:0;font-size:57px;font-weight:300;line-height:76px;letter-spacing:-.035em;white-space:nowrap}
+#c-name.long{padding:8px 0 6px;font-size:42px;line-height:1.08;white-space:normal;text-wrap:balance}
+#c-kind{margin:0;color:var(--deep);font-size:25px;font-weight:300;line-height:1.3;letter-spacing:-.02em}
+#c-state{margin:6px 0 0}
+#c-scores{margin-top:18px}
+#c-scores p{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 16px;margin:0;padding:10px 0 4px;font-size:22px;line-height:1.2}
+#c-scores b{font-weight:400;font-variant-numeric:lining-nums}
+#c-scores .none{font-size:17px;color:var(--soft)}
+#c-scores p>i{grid-column:1/3;height:1.5px;background:#0f5c4324}
+#c-scores i i{display:block;height:100%;background:var(--deep)}
+#c-link,#c-actions button{display:block;width:fit-content;min-height:48px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font-size:27px;font-weight:300;line-height:48px;letter-spacing:-.02em;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#c-link{margin-top:12px}
+#c-actions{display:flex;justify-content:space-between;margin-top:18px}
+#c-actions #c-delete{color:var(--soft)}
+#c-actions #c-delete[data-sure]{color:#a3271b}
+#c-link:active,#c-actions button:active{opacity:.5}
 /* Palabras que se eligen: la elegida se subraya y las demás se apagan. */
 #search-form,#edit-form{font-family:Jost,-apple-system,system-ui,sans-serif}
 #edit-sheet .hint,#edit-sheet .error{font-size:17px;line-height:1.3}
@@ -151,14 +170,10 @@ legend{margin-top:0}
 @media(prefers-reduced-motion:reduce){.words button,.words span,.mark{transition:none}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .pair label{margin-top:0}
-.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.scores div{background:var(--tint);border-radius:12px;padding:10px 4px;font-size:13px;color:var(--soft)}
-.scores b{display:block;font-size:24px;line-height:1.2;color:var(--ink)}
-gmp-place-details{display:block;width:100%;margin-top:16px;border:1px solid var(--line);border-radius:12px;color-scheme:light}
-/* Lo que Google deja vestir en el alta. Su nombre y su botón (i) no se pueden
+/* Lo que Google deja vestir en el alta y en la ficha. Su nombre y su botón (i) no se pueden
    quitar ni tapar. --gmp-…-surface sigue opaco: es el fondo de su aviso. */
-gmp-place-search{display:block;color-scheme:light}
-#edit-sheet :is(gmp-place-search,gmp-place-item,gmp-place-details,gmp-place-details-compact){
+:is(gmp-place-search,gmp-place-details,gmp-place-details-compact){display:block;color-scheme:light}
+#edit-sheet :is(gmp-place-search,gmp-place-item,gmp-place-details-compact),#card-sheet gmp-place-details{
   --gmp-mat-font-family:Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-title-small:400 22px/1.2 Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-body-small:400 16px/1.35 Jost,-apple-system,system-ui,sans-serif;
@@ -169,9 +184,11 @@ gmp-place-search{display:block;color-scheme:light}
   --gmp-mat-color-primary:var(--deep);--gmp-mat-color-secondary-container:transparent;--gmp-mat-color-on-secondary-container:var(--deep);
   --gmp-mat-color-outline-decorative:#0f5c4324;--gmp-mat-color-neutral-container:#0f5c4314;
   border:0;border-radius:0;background:transparent;width:auto}
-/* Google deja 12px por dentro; así su texto cae en la misma línea que el resto. */
+/* Google deja 12px por dentro (20 en la ficha); así su texto cae en la misma línea que el resto. */
 #edit-sheet :is(gmp-place-search,gmp-place-details-compact){display:block;margin:0 -12px;max-width:none}
 #edit-sheet gmp-place-details-compact{margin-top:8px}
+/* Sus rayas no coinciden con las de las notas: aquí no se pintan. */
+#card-sheet gmp-place-details{margin:14px -20px 0;--gmp-mat-color-outline-decorative:transparent}
 #checks{list-style:none;margin:12px 0;padding:0}
 #checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 #checks b{color:var(--soft)}
