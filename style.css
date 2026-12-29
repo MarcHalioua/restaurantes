@@ -172,23 +172,28 @@ legend{margin-top:0}
 .pair label{margin-top:0}
 /* Lo que Google deja vestir en el alta y en la ficha. Su nombre y su botón (i) no se pueden
    quitar ni tapar. --gmp-…-surface sigue opaco: es el fondo de su aviso. */
-:is(gmp-place-search,gmp-place-details,gmp-place-details-compact){display:block;color-scheme:light}
-#edit-sheet :is(gmp-place-search,gmp-place-item,gmp-place-details-compact),#card-sheet gmp-place-details{
+gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-compact{display:block;color-scheme:light}
+#edit-sheet :is(gmp-place-search,gmp-place-item,gmp-place-details-compact),#card-sheet :is(gmp-place-details,gmp-advanced-place-details){
   --gmp-mat-font-family:Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-title-small:400 22px/1.2 Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-body-small:400 16px/1.35 Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-display-small:400 22px/1.2 Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-body-medium:400 16px/1.35 Jost,-apple-system,system-ui,sans-serif;
   --gmp-mat-font-label-large:400 17px/1.3 Jost,-apple-system,system-ui,sans-serif;
-  --gmp-mat-color-surface:#f6f9f7;--gmp-mat-color-on-surface:var(--ink);--gmp-mat-color-on-surface-variant:var(--soft);
+  --gmp-star-rating-color:var(--deep);--gmp-mat-color-surface:#f6f9f7;--gmp-mat-color-on-surface:var(--ink);--gmp-mat-color-on-surface-variant:var(--soft);
   --gmp-mat-color-primary:var(--deep);--gmp-mat-color-secondary-container:transparent;--gmp-mat-color-on-secondary-container:var(--deep);
   --gmp-mat-color-outline-decorative:#0f5c4324;--gmp-mat-color-neutral-container:#0f5c4314;
   border:0;border-radius:0;background:transparent;width:auto}
-/* Google deja 12px por dentro (20 en la ficha); así su texto cae en la misma línea que el resto. */
+/* Google deja 12px por dentro; así su texto cae en la misma línea que el resto. */
 #edit-sheet :is(gmp-place-search,gmp-place-details-compact){display:block;margin:0 -12px;max-width:none}
 #edit-sheet gmp-place-details-compact{margin-top:8px}
-/* Sus rayas no coinciden con las de las notas: aquí no se pintan. */
-#card-sheet gmp-place-details{margin:14px -20px 0;--gmp-mat-color-outline-decorative:transparent}
+/* Ficha: en letra fina y sin huecos, iconos ni rayas. Las estrellas verdes y los
+   espacios no están en la documentación de Google: si los quitan, vuelven los suyos. */
+#card-sheet :is(gmp-place-details,gmp-advanced-place-details){margin:14px -9px 0 0;max-width:none;
+  --gmp-mat-color-disabled-surface:#0f5c4333;--gmp-mat-color-on-surface-variant:var(--ink);--gmp-mat-color-outline-decorative:transparent;
+  --gmp-mat-font-body-medium:300 24px/1.35 Jost,-apple-system,system-ui,sans-serif;--gmp-mat-font-label-large:300 24px/1.3 Jost,-apple-system,system-ui,sans-serif;
+  --gmp-mat-spacing-extra-small:4px;--gmp-mat-spacing-small:4px;--gmp-mat-spacing-medium:6px;--gmp-mat-spacing-large:8px;--gmp-mat-spacing-extra-large:0px;--gmp-mat-spacing-two-extra-large:0px}
+#card-sheet gmp-advanced-place-details{--gmp-mat-font-label-large:400 17px/1 Jost,-apple-system,system-ui,sans-serif}
 #checks{list-style:none;margin:12px 0;padding:0}
 #checks li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 #checks b{color:var(--soft)}

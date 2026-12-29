@@ -584,18 +584,34 @@ $('search-form').onsubmit = (e) => {
 };
 
 // Recuadro oficial de Google, sin fotos. Al cargar entrega también la ubicación.
-function googleBox(slot, placeId, parts, onLocation, compact) {
-  const box = document.createElement(compact ? 'gmp-place-details-compact' : 'gmp-place-details');
-  if (compact) box.setAttribute('orientation', 'horizontal');
+// «advanced» es el único que tiene a la vez la web y el icono pequeño de Maps.
+const ADVANCED = 'gmp-advanced-place-details';
+function googleBox(slot, placeId, parts, onLocation, tag) {
+  if (tag === ADVANCED && !customElements.get(tag)) tag = 'gmp-place-details';
+  const box = document.createElement(tag);
+  if (tag === 'gmp-place-details-compact') box.setAttribute('orientation', 'horizontal');
   const request = document.createElement('gmp-place-details-place-request');
   request.setAttribute('place', placeId);
   box.append(request, ...parts.map((t) => document.createElement('gmp-place-' + t)));
+  if (tag === ADVANCED) {
+    const link = document.createElement('gmp-place-link');
+    link.slot = 'action-corner';
+    link.setAttribute('action', 'open-map');
+    link.setAttribute('target', '_blank');
+    box.append(link);
+  }
   box.addEventListener('gmp-load', () => {
     check('box', true);
     const l = box.place?.location;
     onLocation(l ? { lat: l.lat(), lng: l.lng() } : null);
   });
   box.addEventListener('gmp-error', () => {
+    if (!box.isConnected) return;
+    // Si la clave no admite el avanzado, el normal da los mismos datos.
+    if (tag === ADVANCED) {
+      report('El recuadro avanzado de Google ha fallado: se usa el normal.');
+      return googleBox(slot, placeId, parts, onLocation, 'gmp-place-details');
+    }
     check('box', false);
     report('El recuadro de Google ha devuelto un error.');
     onLocation(null);
@@ -710,7 +726,7 @@ function choose(placeId) {
     current.locatedAt = Date.now();
     check('location', Boolean(location));
     $('location-status').textContent = locationProblem(location);
-  }, true);
+  }, 'gmp-place-details-compact');
 }
 
 function openEdit(p) {
@@ -807,7 +823,7 @@ function openCard(id) {
     stored.locatedAt = Date.now();
     save();
     drawPins();
-  });
+  }, ADVANCED);
 }
 
 $('c-edit').onclick = () => openEdit(places.find((p) => p.id === openId));
