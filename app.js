@@ -584,7 +584,7 @@ $('search-form').onsubmit = (e) => {
 };
 
 // Recuadro oficial de Google, sin fotos. Al cargar entrega también la ubicación.
-// «advanced» es el único que tiene a la vez la web y el icono pequeño de Maps.
+// «advanced» es el único que tiene a la vez la web y botones que se eligen.
 const ADVANCED = 'gmp-advanced-place-details';
 function googleBox(slot, placeId, parts, onLocation, tag) {
   if (tag === ADVANCED && !customElements.get(tag)) tag = 'gmp-place-details';
@@ -594,10 +594,13 @@ function googleBox(slot, placeId, parts, onLocation, tag) {
   request.setAttribute('place', placeId);
   box.append(request, ...parts.map((t) => document.createElement('gmp-place-' + t)));
   if (tag === ADVANCED) {
+    // Icono de Maps: Google lo pinta bajo el precio y el estilo lo baja a la calle.
     const link = document.createElement('gmp-place-link');
-    link.slot = 'action-corner';
-    link.setAttribute('action', 'open-map');
+    link.setAttribute('action', 'custom');
     link.setAttribute('target', '_blank');
+    link.setAttribute('action-aria-label', 'Abrir en Google Maps');
+    link.setAttribute('href', 'https://www.google.com/maps/search/?' + new URLSearchParams({ api: 1, query: $('c-name').textContent, query_place_id: placeId }));
+    link.innerHTML = '<svg slot="icon-start" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5H5v14h14v-6M14 5h5v5M19 5l-9 9"/></svg>';
     box.append(link);
   }
   box.addEventListener('gmp-load', () => {
