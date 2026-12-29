@@ -7,4 +7,4 @@ Prueba en iPhone de tres piezas: mapa, alta y ficha. El mapa es propio (MapLibre
 - Los restaurantes se guardan solo en el móvil (`localStorage`). La app definitiva necesitará una base de datos compartida.
 - Al publicar, sube el número `?v=` de `app.js`, `mapa.js` y `style.css` en `index.html`. La app lo compara al abrirse y se actualiza sola.
 - Los datos del mapa están en `mapa/*.json` y se generan con `mapa/generar.py` (instrucciones al principio del archivo). Al cambiarlos, sube `DATOS` en `mapa.js`.
-- Datos del mapa: © OpenStreetMap contributors, Overture Maps Foundation, licencia ODbL. El crédito debe verse en el mapa.
+- Datos del mapa: © OpenStreetMap contributors, Overture Maps Foundation, licencia ODbL. El crédito sale al abrir el mapa, se oculta a los cinco segundos o al mover o tocar el mapa, y queda en «Sobre el mapa» (la leyenda). La licencia exige las dos cosas: no quitar ninguna.

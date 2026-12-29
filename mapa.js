@@ -126,7 +126,7 @@ async function crearMapa(caja, centro, sitios, alTocar) {
   });
   m.touchZoomRotate.disableRotation();
   m.keyboard.disableRotation();
-  // La licencia de los datos exige que este texto se vea.
+  // La licencia exige que se vea al abrir. Luego lo oculta hideCredit(), en app.js.
   m.addControl(new maplibregl.AttributionControl({ compact: false, customAttribution:
     '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture</a>' }), 'bottom-left');
   for (const [s, i] of imagenes) m.addImage(s, i, { pixelRatio: 2 });

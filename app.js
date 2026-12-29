@@ -82,7 +82,7 @@ addEventListener('unhandledrejection', (e) => report(String(e.reason)));
 
 let adding = false; // alta empezada, aunque se esté mirando el mapa
 let waiting = null; // versión nueva pendiente de que se cierre el panel
-const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'checks-sheet'];
+const sheets = ['key-screen', 'edit-sheet', 'card-sheet', 'about-sheet', 'checks-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
@@ -150,6 +150,13 @@ $('legend').append(...[['pending', 'Pendiente'], ['one', 'Uno'], ['both', 'Los d
   span.append(pin(s), t);
   return span;
 }));
+$('legend').insertAdjacentHTML('beforeend', '<svg class="info" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9.2v4.6M10 6.3h.01"/></svg>');
+$('legend').onclick = () => show('about-sheet');
+$('about-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one', 'Solo ha ido uno de los dos'], ['both', 'Habéis ido los dos']].map(([s, t]) => {
+  const li = document.createElement('li');
+  li.append(pin(s), t);
+  return li;
+}));
 
 /* ---------- Mapa ---------- */
 
@@ -172,6 +179,8 @@ async function startMap() {
       if ($('map').offsetHeight < 100) return broken(`El mapa no tiene altura (${$('map').offsetHeight} px).`);
       if (checks.map[1] === false) $('notice').hidden = true;
       check('map', true);
+      setTimeout(hideCredit, 5000);
+      for (const e of ['dragstart', 'zoomstart', 'click']) map.on(e, (ev) => { if (ev.originalEvent) hideCredit(); });
       drawPins(); // por si se ha guardado algo mientras cargaba
     });
   } catch (e) {
@@ -179,6 +188,10 @@ async function startMap() {
     broken(e.message);
   }
 }
+
+// La licencia deja ocultar el crédito a los cinco segundos o al mover o tocar el
+// mapa, si después se puede consultar: está en «Sobre el mapa», en la leyenda.
+function hideCredit() { document.body.classList.add('credit-off'); }
 
 function drawPins() {
   if (map?.getSource('sitios')) pintarSitios(map, pins());
