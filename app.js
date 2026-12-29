@@ -871,6 +871,9 @@ $('c-delete').onclick = () => {
 $('open-info').onclick = () => {
   $('update').textContent = checks.map[1] === false ? 'Volver a cargar el mapa' : 'Buscar una versión nueva';
   $('copy').textContent = 'Copiar resultado';
+  $('copy-key').textContent = 'Copiar la clave de Google';
+  $('copy-key').hidden = !localStorage.getItem(KEY);
+  $('copy-result').hidden = true;
   show('info-sheet');
 };
 const showKey = () => show('key-screen');
@@ -895,6 +898,96 @@ $('key-form').onsubmit = (e) => {
   try { localStorage.setItem(KEY, key); } catch (err) { return report(String(err)); }
   // Google Maps solo se puede cargar una vez por página.
   location.reload();
+};
+
+/* ---------- Copia de los restaurantes ---------- */
+
+// Para pasarlos a otra app de la pantalla de inicio: iOS da a cada una sus propios
+// datos. La copia es un archivo que se queda donde se guarde; no se sube a ningún
+// sitio desde aquí. La clave de Google no va dentro: se copia aparte.
+const restaurants = (n) => (n === 1 ? '1 restaurante' : `${n} restaurantes`);
+
+function copyResult(text, names = []) {
+  const box = $('copy-result');
+  box.replaceChildren(el('p', '', text), ...(names.length ? [el('ul', '', ...names.map((n) => el('li', '', n)))] : []));
+  box.hidden = false;
+}
+const byName = (list) => list.map((p) => p.name).sort((a, b) => a.localeCompare(b, 'es'));
+
+$('save-copy').onclick = async () => {
+  if (!places.length) return copyResult('No hay restaurantes que guardar.');
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const copy = { app: 'foodie', formato: 1, fecha: now.toISOString(), total: places.length, ejemplos: examples, restaurantes: places };
+  const names = byName(places);
+  const file = new File([JSON.stringify(copy, null, 1)], `foodie-${day}.json`, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    // Que se cierre la hoja de compartir no prueba que el archivo esté guardado.
+    try { await navigator.share({ files: [file] }); } catch (e) {
+      if (e.name === 'AbortError') return copyResult('No se ha guardado la copia.');
+      report('Copia: ' + e.message);
+      return copyResult('No se ha podido guardar la copia.');
+    }
+  } else {
+    const a = el('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  copyResult(`La copia lleva ${restaurants(names.length)}. Comprueba que ${file.name} está en Archivos.`, names);
+};
+
+// Sin exigir más: una ficha antigua puede no tener tipo o ubicación, y la app la admite.
+const okPlace = (p) => p && [p.id, p.name].every((v) => typeof v === 'string' && v) && Array.isArray(p.who);
+
+// Solo añade los que faltan: no borra ni cambia los que ya hay. Y no lo da por
+// bueno hasta releer del móvil lo guardado.
+function restore(text) {
+  let copy;
+  try { copy = JSON.parse(text); } catch { throw new Error('Este archivo no es una copia de foodie.'); }
+  const list = copy?.restaurantes;
+  if (copy?.app !== 'foodie' || !Array.isArray(list)) throw new Error('Este archivo no es una copia de foodie.');
+  if (copy.formato !== 1) throw new Error('Esta copia es de otra versión de foodie.');
+  if (list.length !== copy.total || !list.every(okPlace)) throw new Error('La copia está incompleta o dañada. No se ha cambiado nada.');
+  const before = places;
+  const missing = list.filter((p) => !before.some((x) => x.id === p.id));
+  places = [...before, ...missing];
+  let there = false;
+  if (save()) {
+    try {
+      const stored = new Map(JSON.parse(localStorage.getItem(STORE)).map((p) => [p.id, JSON.stringify(p)]));
+      there = before.every((p) => stored.has(p.id)) && list.every((p) => stored.has(p.id)) && missing.every((p) => stored.get(p.id) === JSON.stringify(p));
+    } catch { /* no está */ }
+  }
+  if (!there) {
+    places = before;
+    save();
+    throw new Error('No se han podido guardar en este móvil. No se ha cambiado nada.');
+  }
+  if (copy.ejemplos === false) showExamples(false);
+  drawPins();
+  if (view === 'list') drawList();
+  return { list, had: list.length - missing.length };
+}
+
+$('load-copy').onclick = () => $('copy-file').click();
+$('copy-file').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const { list, had } = restore(await file.text());
+    const all = list.length === 1 ? 'Está el restaurante de la copia.' : `Están los ${list.length} restaurantes de la copia.`;
+    copyResult(all + (had ? ` ${had} ya ${had === 1 ? 'estaba y se ha' : 'estaban y se han'} quedado como ${had === 1 ? 'estaba' : 'estaban'}.` : ''), byName(list));
+  } catch (err) { copyResult(err.message); }
+  e.target.value = ''; // para poder elegir otra vez el mismo
+};
+
+$('copy-key').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(localStorage.getItem(KEY));
+    $('copy-key').textContent = 'Clave copiada';
+  } catch { $('copy-key').textContent = 'No se ha podido copiar'; }
 };
 
 /* ---------- Versión nueva ---------- */
