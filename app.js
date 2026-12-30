@@ -106,7 +106,7 @@ const VIEW = 'vista';
 let view = 'map';
 try { if (sessionStorage.getItem(VIEW) === 'list') view = 'list'; } catch { /* se abre en el mapa */ }
 let waiting = null; // versión nueva pendiente de que se cierre el panel
-const sheets = ['enter-sheet', 'key-screen', 'edit-sheet', 'card-sheet', 'info-sheet'];
+const sheets = ['enter-sheet', 'key-screen', 'edit-sheet', 'card-sheet', 'info-sheet', 'filter-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
   if (id) $(id).scrollTop = 0;
@@ -140,7 +140,7 @@ function drawView() {
   if (inList) drawList(); // con la lista a la vista: necesita medir los nombres
   document.body.classList.toggle('listing', inList);
   // La lista tapa el mapa y su botón: tampoco deben recibir el foco.
-  for (const id of ['map-frame', 'open-info']) $(id).inert = inList;
+  for (const id of ['map-frame', 'open-info', 'map-filter']) $(id).inert = inList;
 }
 
 // Se ve sobre el mapa, la lista y el alta. Las fichas y los demás paneles la tapan.
@@ -203,6 +203,86 @@ $('info-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one',
   li.append(pin(s), t);
   return li;
 }));
+
+/* ---------- Filtros ---------- */
+
+// El mapa y la lista tienen cada uno el suyo y no se afectan. Dentro de un grupo basta
+// con cumplir una de las opciones; entre grupos, hay que cumplirlos todos. Un grupo
+// vacío no filtra. Se recuerdan al recargar, pero no al cerrar la app: un filtro
+// olvidado parecería una pérdida de restaurantes.
+const FILTERS = 'filtros';
+const filters = { map: { state: [], category: [], food: [] }, list: { state: [] } };
+try {
+  const stored = JSON.parse(sessionStorage.getItem(FILTERS)) || {};
+  for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
+} catch { /* sin filtros */ }
+
+const STATES = { both: 'Hemos ido los dos', one: 'Ha ido uno', pending: 'Pendiente' };
+const valuesOf = {
+  state: (p) => [stateOf(p)],
+  category: (p) => p.categories || [],
+  food: (p) => [plain(foodOf(p))],
+};
+const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || valuesOf[g](p).some((v) => chosen.includes(v)));
+const filtering = (where) => Object.values(filters[where]).some((chosen) => chosen.length);
+// Sin ubicación no hay icono: esos no cuentan en el mapa.
+const filterable = (where) => (where === 'map' ? places.filter((p) => p.location) : listed());
+
+// Solo los tipos que tengáis: clave sin tildes -> nombre.
+function foodOptions() {
+  const foods = new Map();
+  for (const p of places) if (!foods.has(plain(foodOf(p)))) foods.set(plain(foodOf(p)), foodOf(p)[0].toUpperCase() + foodOf(p).slice(1));
+  return Object.fromEntries([...foods].sort((a, b) => byText(a[1], b[1])));
+}
+
+function drawFilterButton(where) {
+  const all = filterable(where), n = all.filter((p) => passes(p, where)).length, on = filtering(where);
+  const b = $(where + '-filter');
+  b.textContent = on ? `Filtro: ${n} de ${all.length}` : 'Filtrar';
+  b.classList.toggle('on', on);
+  if ($('filter-sheet').hidden || view !== where) return;
+  $('filter-go').textContent = n ? `Ver ${n === 1 ? '1 restaurante' : `${n} restaurantes`}` : 'Ninguno cumple el filtro';
+  $('filter-clear').disabled = !on;
+}
+
+function changeFilter(where, group, values) {
+  filters[where][group] = values;
+  try { sessionStorage.setItem(FILTERS, JSON.stringify(filters)); } catch { /* se pierde al recargar */ }
+  if (where === 'map') drawPins(); else drawFilterButton('list'); // la lista se dibuja al cerrar el panel
+}
+
+// Se abre el de la pestaña que se está viendo.
+function drawFilterSheet() {
+  const where = view;
+  $('filter-where').textContent = where === 'map' ? 'Solo en el mapa' : 'Solo en la lista';
+  const options = { state: STATES, category: Object.fromEntries(CATEGORIES.map((c) => [c, c])), food: foodOptions() };
+  for (const g in options) {
+    const used = g in filters[where];
+    $('by-' + g).hidden = !used;
+    if (!used) continue;
+    const names = Object.values(options[g]), keys = Object.keys(options[g]);
+    pickWords($('by-' + g).lastElementChild, names, filters[where][g].map((k) => options[g][k]), true, (v) => changeFilter(where, g, v.map((t) => keys[names.indexOf(t)])));
+  }
+  drawFilterButton(where);
+}
+for (const id of ['map-filter', 'list-filter']) $(id).onclick = () => { $('notice').hidden = true; show('filter-sheet'); drawFilterSheet(); };
+$('filter-clear').onclick = () => {
+  for (const g in filters[view]) changeFilter(view, g, []);
+  drawFilterSheet();
+};
+$('filter-go').onclick = $('filter-close').onclick = () => {
+  show(null);
+  if (view === 'map') showFiltered();
+};
+
+// Si todo lo que cumple el filtro queda fuera de la pantalla, el mapa va hasta allí.
+function showFiltered() {
+  const found = pins();
+  if (!map || !filtering('map') || !found.length || found.some((p) => map.getBounds().contains([p.lng, p.lat]))) return;
+  const b = new maplibregl.LngLatBounds();
+  for (const p of found) b.extend([p.lng, p.lat]);
+  map.fitBounds(b, { padding: { top: 150, bottom: 170, left: 50, right: 50 }, maxZoom: 15 });
+}
 
 /* ---------- Lista ---------- */
 
@@ -272,7 +352,7 @@ showExamples(examples);
 const foodOf = (p) => p.food || 'Sin tipo';
 function groupByFood() {
   const groups = new Map();
-  for (const p of listed()) {
+  for (const p of listed().filter((x) => passes(x, 'list'))) {
     const food = foodOf(p), key = plain(food);
     if (!groups.has(key)) groups.set(key, { key, food: food[0].toUpperCase() + food.slice(1), items: [] });
     groups.get(key).items.push(p);
@@ -289,6 +369,7 @@ let food = '';
 try { food = sessionStorage.getItem(FOOD) || ''; } catch { /* se abre en el primero */ }
 
 function drawList() {
+  drawFilterButton('list');
   const scrolled = new Map(list.groups.map((g, i) => [g.key, list.pages[i].scrollTop]));
   const before = Math.max(list.now, 0);
   list.groups = groupByFood();
@@ -309,6 +390,7 @@ function drawList() {
     toggleIndex(false);
   }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
   $('list-empty').hidden = list.groups.length > 0;
+  $('list-empty').textContent = listed().length ? 'Ningún restaurante cumple el filtro.' : 'Todavía no hay restaurantes. Pulsa + para añadir el primero.';
   // Una rayita por tipo. Con muchos se juntan, para no llegar al nombre encogido.
   const n = list.groups.length;
   $('open-index').replaceChildren(...list.groups.map(() => el('i')));
@@ -470,7 +552,8 @@ addEventListener('keydown', (e) => {
 
 let map = null;
 
-const pins = () => places.filter((p) => p.location).map((p) => ({ id: p.id, ...p.location, state: stateOf(p) }));
+const located = () => places.filter((p) => p.location).map((p) => p.location);
+const pins = () => places.filter((p) => p.location && passes(p, 'map')).map((p) => ({ id: p.id, ...p.location, state: stateOf(p) }));
 
 async function startMap() {
   const broken = (message) => {
@@ -508,7 +591,11 @@ async function startMap() {
 function hideCredit() { document.body.classList.add('credit-off'); }
 
 function drawPins() {
-  if (map?.getSource('sitios')) pintarSitios(map, pins());
+  // Si ya no queda ninguno de un tipo elegido, deja de filtrar: no se podría desmarcar.
+  const foods = foodOptions();
+  filters.map.food = filters.map.food.filter((k) => k in foods);
+  drawFilterButton('map');
+  if (map?.getSource('sitios')) pintarSitios(map, pins(), located());
   drawLogo();
 }
 
@@ -527,9 +614,8 @@ function clearNames() {
 function drawLogo() {
   if (!map) return;
   const r = $('logo').getBoundingClientRect();
-  $('logo').classList.toggle('off', places.some((p) => {
-    if (!p.location) return false;
-    const { x, y } = map.project(p.location); // la punta del icono, que mide unos 26 x 36
+  $('logo').classList.toggle('off', pins().some((p) => {
+    const { x, y } = map.project(p); // la punta del icono, que mide unos 26 x 36
     return x > r.left - 13 && x < r.right + 13 && y > r.top && y < r.bottom + 36;
   }));
 }
@@ -852,9 +938,9 @@ $('edit-form').onsubmit = (e) => {
   drawPins();
   document.activeElement?.blur();
   show(null);
-  if (p.location) map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
+  if (p.location && passes(p, 'map')) map?.easeTo({ center: p.location, zoom: Math.max(map.getZoom(), 16) });
   if (view === 'list') showInList(p.id);
-  notice(`${p.name}: guardado. ${view === 'list' ? 'Tócalo' : 'Toca su icono'} para ver la ficha.`);
+  notice(`${p.name}: guardado. ${!passes(p, view) ? 'Ahora no sale porque no cumple el filtro.' : `${view === 'list' ? 'Tócalo' : 'Toca su icono'} para ver la ficha.`}`);
 };
 
 /* ---------- Ficha ---------- */
@@ -1144,6 +1230,7 @@ function fromCloud(list) {
   save();
   drawPins();
   if (view === 'list') drawList();
+  if (!$('filter-sheet').hidden) drawFilterSheet();
   if ($('card-sheet').hidden) return;
   const p = places.find((x) => x.id === openId);
   if (p) return drawCard(p);
@@ -1214,6 +1301,7 @@ document.addEventListener('visibilitychange', () => {
 
 async function boot() {
   show(null);
+  drawPins();
   $('version').textContent = VERSION;
   drawChecks();
   // Antes de cargar Google, para no gastar dos usos de la clave.

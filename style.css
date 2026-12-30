@@ -99,14 +99,13 @@ legend{margin-top:0}
 #index .count{font-size:17px;font-weight:400;letter-spacing:0;color:var(--soft);font-variant-numeric:tabular-nums}
 #index [aria-current]{color:var(--deep)}
 @media(prefers-reduced-motion:reduce){#list{animation:none}#index,#index li button{transition:none}}
-.listing .notice{z-index:2;bottom:calc(var(--bar) + 8px)}
-.notice{left:12px;right:12px;bottom:calc(var(--bar) + 36px);margin:0;padding:12px 14px;border-radius:12px;font-size:15px}
+.listing .notice{z-index:2;bottom:calc(var(--bar) + 60px)}
+.notice{left:12px;right:12px;bottom:calc(var(--bar) + 60px);margin:0;padding:12px 14px;border-radius:12px;font-size:15px}
 .sheet{position:fixed;z-index:2;inset:0;overflow-y:auto;overscroll-behavior:contain}
 /* En el alta la barra sigue a la vista: el formulario y los avisos le dejan sitio. */
-.credit-off .notice{bottom:calc(var(--bar) + 8px)}
 .adding::after{content:"";position:fixed;z-index:2;inset:auto 0 0;height:calc(var(--bar) + 20px);background:linear-gradient(#ebf0ec00,var(--tint) 45%);pointer-events:none}
 /* Alta y edición: el nombre se escribe donde Restaurantes pone el tipo de comida. */
-#edit-sheet,#card-sheet,#info-sheet,#enter-sheet,#key-screen{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
+#edit-sheet,#card-sheet,#info-sheet,#filter-sheet,#enter-sheet,#key-screen{padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));background:var(--tint)}
 .adding #edit-sheet{padding-top:calc(45px + env(safe-area-inset-top));padding-bottom:calc(var(--bar) + 24px)}
 /* Alta: el logo y la cruz arriba, y el nombre a la altura del tipo en Restaurantes. Se van
    con la página, así que nada pasa por detrás del logo. El título es solo para VoiceOver. */
@@ -137,9 +136,9 @@ legend{margin-top:0}
 .adding .notice{z-index:3;bottom:calc(var(--bar) + 12px)}
 .sheet>header{display:flex;justify-content:space-between;gap:12px}
 /* Ficha: el nombre donde el alta lo escribe, y las notas como en Restaurantes. */
-#card-sheet,#info-sheet,#enter-sheet,#key-screen{font-family:Jost,-apple-system,system-ui,sans-serif}
+#card-sheet,#info-sheet,#filter-sheet,#enter-sheet,#key-screen{font-family:Jost,-apple-system,system-ui,sans-serif}
 #card-sheet .hint,#info-sheet .hint,#enter-sheet :is(.hint,.error),#key-screen :is(.hint,.error){font-size:17px;line-height:1.3}
-#c-name,#info-title,#enter-title,#key-title{margin-top:8px;padding:0;font-size:57px;font-weight:300;line-height:76px;letter-spacing:-.035em;white-space:nowrap}
+#c-name,#info-title,#filter-title,#enter-title,#key-title{margin-top:8px;padding:0;font-size:57px;font-weight:300;line-height:76px;letter-spacing:-.035em;white-space:nowrap}
 #c-name.long{padding:8px 0 6px;font-size:42px;line-height:1.08;white-space:normal;text-wrap:balance}
 #c-kind{margin:0;color:var(--deep);font-size:25px;font-weight:300;line-height:1.3;letter-spacing:-.02em}
 #c-state{margin:6px 0 0}
@@ -148,16 +147,16 @@ legend{margin-top:0}
 #c-score .none{font-size:17px;color:var(--soft)}
 #c-score>i{grid-column:1/3;height:1.5px;background:#0f5c4324}
 #c-score i i{display:block;height:100%;background:var(--deep)}
-#c-link,#c-actions button,#info-actions button,#key-form button,#enter-form>button{display:block;width:fit-content;min-height:48px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font-size:27px;font-weight:300;line-height:48px;letter-spacing:-.02em;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#c-link,#c-actions button,#info-actions button,#filter-actions button,#key-form button,#enter-form>button{display:block;width:fit-content;min-height:48px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font-size:27px;font-weight:300;line-height:48px;letter-spacing:-.02em;text-decoration:none;-webkit-tap-highlight-color:transparent}
 #c-link{margin-top:12px}
 #c-actions{display:flex;justify-content:space-between;margin-top:18px}
 #c-actions #c-delete{color:var(--soft)}
 #c-actions #c-delete[data-sure]{color:#a3271b}
-#c-link:active,#c-actions button:active,#info-actions button:active,#key-form button:active,#enter-form>button:active{opacity:.5}
+#c-link:active,#c-actions button:active,#info-actions button:active,#filter-actions button:active,#key-form button:active,#enter-form>button:active{opacity:.5}
 /* Palabras que se eligen: la elegida se subraya y las demás se apagan. */
 #search-form,#edit-form{font-family:Jost,-apple-system,system-ui,sans-serif}
 #edit-sheet .hint,#edit-sheet .error{font-size:17px;line-height:1.3}
-#edit-form legend,#edit-form label{margin-bottom:2px;font-size:17px;font-weight:400;color:var(--soft)}
+#edit-form legend,#filter-sheet legend,#edit-form label{margin-bottom:2px;font-size:17px;font-weight:400;color:var(--soft)}
 .words{display:flex;flex-wrap:wrap;gap:0 20px;font-size:27px}
 .columns{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:18px;font-size:24px}
 .words button{min-height:46px;padding:0;border:0;border-radius:4px;background:none;font-weight:300;line-height:1.2;letter-spacing:-.02em;text-align:left;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:color .2s}
@@ -231,3 +230,10 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 .credit-off #map .maplibregl-ctrl-attrib{opacity:0;visibility:hidden}
 #enter-who{margin-top:16px}
 #enter-form>button:disabled{color:var(--soft)}
+/* Filtros: funcionales, con el diseño por decidir. Los avisos salen por encima del botón. */
+.filter{right:12px;bottom:calc(var(--bar) + 8px);min-height:44px;padding:0 16px;border-radius:22px;font:400 17px/44px Jost,-apple-system,system-ui,sans-serif;color:var(--deep);-webkit-tap-highlight-color:transparent}
+.filter.on{background:var(--deep);color:#fff}
+.filter:active{opacity:.5}
+#filter-actions{margin-top:22px}
+#filter-actions button:disabled{color:var(--soft);opacity:.5}
+#filter-actions #filter-clear{color:var(--soft)}

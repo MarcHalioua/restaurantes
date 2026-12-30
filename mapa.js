@@ -178,7 +178,8 @@ function apartarNombres(m, cajas) {
     type: 'Feature', properties: { hueco: c.id }, geometry: { type: 'Point', coordinates: m.unproject([c.x + c.width / 2, c.y + c.height / 2]).toArray() } })) });
 }
 
-function pintarSitios(m, sitios) {
-  m.setMaxBounds(limites(sitios));
+// Los límites cuentan también los que oculta el filtro: si no, el mapa saltaría al filtrar.
+function pintarSitios(m, sitios, todos) {
+  m.setMaxBounds(limites(todos));
   m.getSource('sitios').setData(comoCapa(sitios));
 }
