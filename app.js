@@ -219,9 +219,6 @@ try {
   const stored = JSON.parse(sessionStorage.getItem(FILTERS)) || {};
   for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
 } catch { /* sin filtros */ }
-// La nota solo se puede pedir a sitios donde ya hemos ido: los pendientes no tienen.
-const canRate = (where) => filters[where].state.length > 0 && !filters[where].state.includes('pending');
-for (const w in filters) if (!canRate(w)) filters[w].nota = [];
 
 const STATES = { both: 'Hemos ido los dos', one: 'Solo ha ido uno', pending: 'Pendiente' };
 const valuesOf = {
@@ -229,6 +226,7 @@ const valuesOf = {
   category: (p) => p.categories || [],
   food: (p) => [plain(foodOf(p))],
 };
+// Con una nota puesta solo pasan los que la tienen y llegan: los pendientes, nunca.
 const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || (g === 'nota' ? scoreOf(p) >= Number(chosen[0]) : valuesOf[g](p).some((v) => chosen.includes(v))));
 const filtering = (where) => Object.values(filters[where]).some((chosen) => chosen.length);
 // Sin ubicación no hay icono: esos no cuentan en el mapa.
@@ -244,10 +242,13 @@ function foodOptions() {
 // El botón, junto a la barra, y el panel sirven a la pestaña que se está viendo.
 function changeFilter(group, values) {
   filters[view][group] = values;
-  if (!canRate(view)) filters[view].nota = []; // no puede filtrar algo que no se ve
   try { sessionStorage.setItem(FILTERS, JSON.stringify(filters)); } catch { /* se pierde al recargar */ }
   if (view === 'map') drawPins(); else drawList();
 }
+
+// Pedir nota solo a los pendientes no puede dar nada: se dice por qué.
+const NO_RATED = 'Los pendientes no tienen nota';
+const unrated = (where) => filters[where].nota.length > 0 && filters[where].state.join() === 'pending';
 
 function drawFilter() {
   const all = filterable(view), n = all.filter((p) => passes(p, view)).length, on = filtering(view);
@@ -261,10 +262,9 @@ function drawFilter() {
     box.classList.toggle('some', chosen.length > 0);
     for (const o of box.children) o.setAttribute('aria-pressed', chosen.includes(o.dataset.key));
   }
-  $('by-nota').classList.toggle('shown', canRate(view));
-  $('by-nota').inert = !canRate(view);
   // La escala: en verde, las notas que pasan. A cero no filtra.
   const min = Number(filters[view].nota[0] || 0);
+  $('filter-nota').textContent = unrated(view) ? NO_RATED : 'Nota mínima';
   $('filter-min').value = min;
   $('filter-min').setAttribute('aria-valuetext', min ? `${number(min)} o más` : 'Cualquiera');
   $('filter-value').textContent = min ? number(min) : '';
@@ -440,7 +440,7 @@ function drawList() {
     toggleIndex(false);
   }, '', el('span', 'food', g.food), el('span', 'count', String(g.items.length))))));
   $('list-empty').hidden = list.groups.length > 0;
-  $('list-empty').textContent = listed().length ? 'Ningún restaurante cumple el filtro.' : 'Todavía no hay restaurantes. Pulsa + para añadir el primero.';
+  $('list-empty').textContent = listed().length ? (unrated('list') ? NO_RATED + '.' : 'Ningún restaurante cumple el filtro.') : 'Todavía no hay restaurantes. Pulsa + para añadir el primero.';
   // Una rayita por tipo. Con muchos se juntan, para no llegar al nombre encogido.
   const n = list.groups.length;
   $('open-index').replaceChildren(...list.groups.map(() => el('i')));
