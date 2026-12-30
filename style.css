@@ -143,9 +143,9 @@ legend{margin-top:0}
 #c-name.long{padding:8px 0 6px;font-size:42px;line-height:1.08;white-space:normal;text-wrap:balance}
 #c-kind{margin:0;color:var(--deep);font-size:25px;font-weight:300;line-height:1.3;letter-spacing:-.02em}
 #c-state{margin:6px 0 0}
-#c-score{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:6px 16px;margin:18px 0 0;padding:10px 0 4px;font-size:22px;line-height:1.2}
-#c-score b{font-weight:400;font-variant-numeric:lining-nums}
-#c-score .none{font-size:17px;color:var(--soft)}
+#c-score{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:4px 9px;margin:20px 0 0;padding:0 0 4px;color:var(--deep);font-size:30px;font-weight:300;line-height:1.2;letter-spacing:-.02em}
+#c-score b{font-size:76px;font-weight:300;font-variant-numeric:lining-nums;line-height:1;letter-spacing:-.045em}
+#c-score .none{grid-column:1/3;color:var(--soft);font-size:27px}
 #c-score>i{grid-column:1/3;height:1.5px;background:#0f5c4324}
 #c-score i i{display:block;height:100%;background:var(--deep)}
 #c-link,#c-actions button,#info-actions button,#key-form button,#enter-form>button{display:block;width:fit-content;min-height:48px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font-size:27px;font-weight:300;line-height:48px;letter-spacing:-.02em;text-decoration:none;-webkit-tap-highlight-color:transparent}

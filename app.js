@@ -1025,12 +1025,12 @@ function drawCard(p) {
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
   $('c-kind').textContent = p.categories.join(', ');
   $('c-state').textContent = stateText(p);
-  // La nota, con su raya de 0 a 10. Los pendientes no la llevan.
+  // Los ñams, en grande, con su raya de 0 a 10. Los pendientes no los llevan.
   const n = scoreOf(p);
   const measure = el('i');
   measure.style.width = `${(n ?? 0) * 10}%`;
   $('c-score').hidden = !p.who.length;
-  $('c-score').replaceChildren(el('span', '', 'Ñams'), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin ñams' : number(n)), el('i', '', measure));
+  $('c-score').replaceChildren(...(n === undefined ? [el('span', 'none', 'Sin ñams')] : [el('b', '', number(n)), ' ', el('span', '', n === 1 ? 'ñam' : 'ñams')]), el('i', '', measure));
   $('c-link').hidden = !p.link;
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
 }
