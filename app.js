@@ -211,17 +211,20 @@ $('info-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one',
 // vacío no filtra. Se recuerdan al recargar, pero no al cerrar la app: un filtro
 // olvidado parecería una pérdida de restaurantes.
 const FILTERS = 'filtros';
-const filters = { map: { state: [], category: [], food: [] }, list: { state: [] } };
+const filters = { map: { state: [], category: [], food: [], nota: [] }, list: { state: [], nota: [] } };
 try {
   const stored = JSON.parse(sessionStorage.getItem(FILTERS)) || {};
   for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
 } catch { /* sin filtros */ }
 
 const STATES = { both: 'Hemos ido los dos', one: 'Ha ido uno', pending: 'Pendiente' };
+const NOTAS = { 6: '6 o más', 7: '7 o más', 8: '8 o más', 9: '9 o más' };
 const valuesOf = {
   state: (p) => [stateOf(p)],
   category: (p) => p.categories || [],
   food: (p) => [plain(foodOf(p))],
+  // Un pendiente no tiene nota y pasa siempre: para quitarlo está «¿Hemos ido?».
+  nota: (p) => Object.keys(NOTAS).filter((min) => !p.who.length || scoreOf(p) >= Number(min)),
 };
 const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || valuesOf[g](p).some((v) => chosen.includes(v)));
 const filtering = (where) => Object.values(filters[where]).some((chosen) => chosen.length);
@@ -255,13 +258,13 @@ function changeFilter(where, group, values) {
 function drawFilterSheet() {
   const where = view;
   $('filter-where').textContent = where === 'map' ? 'Solo en el mapa' : 'Solo en la lista';
-  const options = { state: STATES, category: Object.fromEntries(CATEGORIES.map((c) => [c, c])), food: foodOptions() };
+  const options = { state: STATES, category: Object.fromEntries(CATEGORIES.map((c) => [c, c])), food: foodOptions(), nota: NOTAS };
   for (const g in options) {
     const used = g in filters[where];
     $('by-' + g).hidden = !used;
     if (!used) continue;
     const names = Object.values(options[g]), keys = Object.keys(options[g]);
-    pickWords($('by-' + g).lastElementChild, names, filters[where][g].map((k) => options[g][k]), true, (v) => changeFilter(where, g, v.map((t) => keys[names.indexOf(t)])));
+    pickWords($('by-' + g).querySelector('.words'), names, filters[where][g].map((k) => options[g][k]), g !== 'nota', (v) => changeFilter(where, g, v.map((t) => keys[names.indexOf(t)])));
   }
   drawFilterButton(where);
 }

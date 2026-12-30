@@ -137,7 +137,7 @@ legend{margin-top:0}
 .sheet>header{display:flex;justify-content:space-between;gap:12px}
 /* Ficha: el nombre donde el alta lo escribe, y las notas como en Restaurantes. */
 #card-sheet,#info-sheet,#filter-sheet,#enter-sheet,#key-screen{font-family:Jost,-apple-system,system-ui,sans-serif}
-#card-sheet .hint,#info-sheet .hint,#enter-sheet :is(.hint,.error),#key-screen :is(.hint,.error){font-size:17px;line-height:1.3}
+#card-sheet .hint,#info-sheet .hint,#filter-sheet .hint,#enter-sheet :is(.hint,.error),#key-screen :is(.hint,.error){font-size:17px;line-height:1.3}
 #c-name,#info-title,#filter-title,#enter-title,#key-title{margin-top:8px;padding:0;font-size:57px;font-weight:300;line-height:76px;letter-spacing:-.035em;white-space:nowrap}
 #c-name.long{padding:8px 0 6px;font-size:42px;line-height:1.08;white-space:normal;text-wrap:balance}
 #c-kind{margin:0;color:var(--deep);font-size:25px;font-weight:300;line-height:1.3;letter-spacing:-.02em}
