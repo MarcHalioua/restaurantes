@@ -106,9 +106,10 @@ const VIEW = 'vista';
 let view = 'map';
 try { if (sessionStorage.getItem(VIEW) === 'list') view = 'list'; } catch { /* se abre en el mapa */ }
 let waiting = null; // versión nueva pendiente de que se cierre el panel
-const sheets = ['enter-sheet', 'key-screen', 'edit-sheet', 'card-sheet', 'info-sheet', 'filter-sheet'];
+const sheets = ['enter-sheet', 'key-screen', 'edit-sheet', 'card-sheet', 'info-sheet'];
 function show(id) {
   for (const s of sheets) $(s).hidden = s !== id;
+  toggleFilter(false);
   if (id) $(id).scrollTop = 0;
   if (id !== 'edit-sheet' && !adding) $('edit-google').replaceChildren();
   if (id !== 'card-sheet') $('c-google').replaceChildren();
@@ -140,13 +141,15 @@ function drawView() {
   if (inList) drawList(); // con la lista a la vista: necesita medir los nombres
   document.body.classList.toggle('listing', inList);
   // La lista tapa el mapa y su botón: tampoco deben recibir el foco.
-  for (const id of ['map-frame', 'open-info', 'map-filter']) $(id).inert = inList;
+  for (const id of ['map-frame', 'open-info']) $(id).inert = inList;
 }
 
 // Se ve sobre el mapa, la lista y el alta. Las fichas y los demás paneles la tapan.
 function drawTabs(id) {
   const inAdd = adding && id === 'edit-sheet';
   $('tabs').hidden = Boolean(id) && !inAdd;
+  $('open-filter').hidden = Boolean(id);
+  drawFilter();
   document.body.classList.toggle('adding', inAdd);
   for (const t of ['tab-map', 'tab-list', 'tab-add']) $(t).removeAttribute('aria-current');
   $(inAdd ? 'tab-add' : 'tab-' + view).setAttribute('aria-current', 'page');
@@ -217,16 +220,15 @@ try {
   for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
 } catch { /* sin filtros */ }
 
-const STATES = { both: 'Hemos ido los dos', one: 'Ha ido uno', pending: 'Pendiente' };
-const NOTAS = { 6: '6 o más', 7: '7 o más', 8: '8 o más', 9: '9 o más' };
+const STATES = { both: 'Hemos ido los dos', one: 'Solo ha ido uno', pending: 'Pendiente' };
 const valuesOf = {
   state: (p) => [stateOf(p)],
   category: (p) => p.categories || [],
   food: (p) => [plain(foodOf(p))],
-  // Un pendiente no tiene nota y pasa siempre: para quitarlo está «¿Hemos ido?».
-  nota: (p) => Object.keys(NOTAS).filter((min) => !p.who.length || scoreOf(p) >= Number(min)),
 };
-const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || valuesOf[g](p).some((v) => chosen.includes(v)));
+// Un pendiente no tiene nota y pasa siempre: para quitarlos están los iconos.
+const enough = (p, min) => !p.who.length || scoreOf(p) >= Number(min);
+const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || (g === 'nota' ? enough(p, chosen[0]) : valuesOf[g](p).some((v) => chosen.includes(v))));
 const filtering = (where) => Object.values(filters[where]).some((chosen) => chosen.length);
 // Sin ubicación no hay icono: esos no cuentan en el mapa.
 const filterable = (where) => (where === 'map' ? places.filter((p) => p.location) : listed());
@@ -238,53 +240,94 @@ function foodOptions() {
   return Object.fromEntries([...foods].sort((a, b) => byText(a[1], b[1])));
 }
 
-function drawFilterButton(where) {
-  const all = filterable(where), n = all.filter((p) => passes(p, where)).length, on = filtering(where);
-  const b = $(where + '-filter');
-  b.textContent = on ? `Filtro: ${n} de ${all.length}` : 'Filtrar';
-  b.classList.toggle('on', on);
-  if ($('filter-sheet').hidden || view !== where) return;
-  $('filter-go').textContent = n ? `Ver ${n === 1 ? '1 restaurante' : `${n} restaurantes`}` : 'Ninguno cumple el filtro';
-  $('filter-clear').disabled = !on;
-}
-
-function changeFilter(where, group, values) {
-  filters[where][group] = values;
+// El botón, junto a la barra, y el panel sirven a la pestaña que se está viendo.
+function changeFilter(group, values) {
+  filters[view][group] = values;
   try { sessionStorage.setItem(FILTERS, JSON.stringify(filters)); } catch { /* se pierde al recargar */ }
-  if (where === 'map') drawPins(); else drawFilterButton('list'); // la lista se dibuja al cerrar el panel
+  if (view === 'map') drawPins(); else drawList();
 }
 
-// Se abre el de la pestaña que se está viendo.
-function drawFilterSheet() {
-  const where = view;
-  $('filter-where').textContent = where === 'map' ? 'Solo en el mapa' : 'Solo en la lista';
-  const options = { state: STATES, category: Object.fromEntries(CATEGORIES.map((c) => [c, c])), food: foodOptions(), nota: NOTAS };
-  for (const g in options) {
-    const used = g in filters[where];
-    $('by-' + g).hidden = !used;
-    if (!used) continue;
-    const names = Object.values(options[g]), keys = Object.keys(options[g]);
-    pickWords($('by-' + g).querySelector('.words'), names, filters[where][g].map((k) => options[g][k]), g !== 'nota', (v) => changeFilter(where, g, v.map((t) => keys[names.indexOf(t)])));
+function drawFilter() {
+  const all = filterable(view), n = all.filter((p) => passes(p, view)).length, on = filtering(view);
+  const b = $('open-filter');
+  if (on) b.replaceChildren(el('b', '', String(n)), el('span', '', `de ${all.length}`));
+  else b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M7.5 12h9M10.5 17h3"/></svg>';
+  b.setAttribute('aria-label', on ? `Filtro: ${n} de ${all.length}` : 'Filtrar');
+  $('filter-clear').disabled = !on;
+  for (const box of $('filter').querySelectorAll('[data-group]')) {
+    const chosen = filters[view][box.dataset.group] || [];
+    box.classList.toggle('some', chosen.length > 0);
+    for (const o of box.children) o.setAttribute('aria-pressed', chosen.includes(o.dataset.key));
   }
-  drawFilterButton(where);
+  // La escala: en verde, las notas que pasan. A cero no filtra.
+  const min = Number(filters[view].nota[0] || 0);
+  $('filter-min').value = min;
+  $('filter-min').setAttribute('aria-valuetext', min ? `${number(min)} o más` : 'Cualquiera');
+  $('filter-value').textContent = min ? number(min) : '';
+  [...$('filter-ticks').children].forEach((t, i) => { t.className = !min || i / 2 < min ? '' : i / 2 === min ? 'on at' : 'on'; });
 }
-for (const id of ['map-filter', 'list-filter']) $(id).onclick = () => { $('notice').hidden = true; show('filter-sheet'); drawFilterSheet(); };
-$('filter-clear').onclick = () => {
-  for (const g in filters[view]) changeFilter(view, g, []);
-  drawFilterSheet();
-};
-$('filter-go').onclick = $('filter-close').onclick = () => {
-  show(null);
-  if (view === 'map') showFiltered();
-};
 
-// Si todo lo que cumple el filtro queda fuera de la pantalla, el mapa va hasta allí.
+// Se crea al abrir, no al marcar: así la raya de cada palabra se ve crecer.
+function buildFilter() {
+  const fill = (group, options, inside) => {
+    const box = $('by-' + group);
+    box.parentElement.hidden = !(group in filters[view]);
+    box.replaceChildren(...Object.entries(options).map(([key, name]) => {
+      const b = button(() => {
+        const chosen = filters[view][group];
+        changeFilter(group, chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key]);
+        showFiltered();
+      }, '', inside(key, name));
+      b.dataset.key = key;
+      b.setAttribute('aria-label', name);
+      return b;
+    }));
+  };
+  const word = (key, name) => el('span', '', name);
+  fill('state', STATES, (key) => el('span', '', pin(key)));
+  fill('category', Object.fromEntries(CATEGORIES.map((c) => [c, c])), word);
+  fill('food', foodOptions(), word);
+  drawFilter();
+}
+
+function toggleFilter(open) {
+  if (open) { $('notice').hidden = true; buildFilter(); }
+  $('filter').inert = !open;
+  $('open-filter').setAttribute('aria-expanded', open);
+}
+$('open-filter').onclick = () => toggleFilter($('filter').inert);
+$('filter-clear').onclick = () => { for (const g in filters[view]) changeFilter(g, []); };
+// Tocar la lista con el panel abierto solo lo cierra. En el mapa, lo hace startMap.
+$('list').addEventListener('click', (e) => {
+  if ($('filter').inert) return;
+  e.stopPropagation();
+  e.preventDefault();
+  toggleFilter(false);
+}, true);
+addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleFilter(false); });
+
+// La escala de la nota se arrastra desde cualquier punto. El control de debajo es
+// para el teclado y VoiceOver: el de iOS solo responde si se toca justo en su bola.
+$('filter-ticks').append(...Array.from({ length: 21 }, () => document.createElement('i')));
+const setMin = (n) => { if (n !== Number(filters[view].nota[0] || 0)) changeFilter('nota', n ? [String(n)] : []); };
+$('filter-min').oninput = () => { setMin(Number($('filter-min').value)); showFiltered(); };
+const minAt = (e) => {
+  const r = $('filter-ticks').getBoundingClientRect();
+  setMin(Math.max(0, Math.min(20, Math.round((e.clientX - r.left) / r.width * 20))) / 2);
+};
+$('filter-scale').onpointerdown = (e) => { $('filter-scale').setPointerCapture(e.pointerId); minAt(e); };
+$('filter-scale').onpointermove = (e) => { if ($('filter-scale').hasPointerCapture(e.pointerId)) minAt(e); };
+$('filter-scale').onpointerup = showFiltered;
+
+// Si nada de lo que cumple el filtro cae en el trozo libre del mapa, el mapa va hasta allí.
 function showFiltered() {
   const found = pins();
-  if (!map || !filtering('map') || !found.length || found.some((p) => map.getBounds().contains([p.lng, p.lat]))) return;
+  if (view !== 'map' || !map || !filtering('map') || !found.length) return;
+  const low = $('filter').getBoundingClientRect().top;
+  if (found.some((p) => { const { x, y } = map.project([p.lng, p.lat]); return x > 10 && x < innerWidth - 10 && y > 90 && y < low; })) return;
   const b = new maplibregl.LngLatBounds();
   for (const p of found) b.extend([p.lng, p.lat]);
-  map.fitBounds(b, { padding: { top: 150, bottom: 170, left: 50, right: 50 }, maxZoom: 15 });
+  map.fitBounds(b, { padding: { top: 120, bottom: innerHeight - low + 24, left: 40, right: 40 }, maxZoom: 15 });
 }
 
 /* ---------- Lista ---------- */
@@ -372,7 +415,7 @@ let food = '';
 try { food = sessionStorage.getItem(FOOD) || ''; } catch { /* se abre en el primero */ }
 
 function drawList() {
-  drawFilterButton('list');
+  drawFilter();
   const scrolled = new Map(list.groups.map((g, i) => [g.key, list.pages[i].scrollTop]));
   const before = Math.max(list.now, 0);
   list.groups = groupByFood();
@@ -537,7 +580,7 @@ document.fonts?.addEventListener('loadingdone', () => measureList(Math.max(list.
 
 function toggleIndex(open) {
   $('index').inert = !open;
-  $('list').inert = $('tabs').inert = open;
+  $('list').inert = $('tabs').inert = $('open-filter').inert = open;
   if (open) {
     $('index-list').children[list.now]?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     $('close-index').focus({ preventScroll: true });
@@ -571,6 +614,7 @@ async function startMap() {
     drawLogo();
     map.on('load', clearNames);
     map.once('load', () => window.entrada?.mapa());
+    map.on('click', () => toggleFilter(false));
     for (const e of ['moveend', 'resize']) map.on(e, clearNames);
     map.on('move', () => { if (performance.now() - namesAt > 150) clearNames(); });
     map.on('error', (e) => report('Mapa: ' + (e.error?.message || 'error desconocido')));
@@ -597,7 +641,7 @@ function drawPins() {
   // Si ya no queda ninguno de un tipo elegido, deja de filtrar: no se podría desmarcar.
   const foods = foodOptions();
   filters.map.food = filters.map.food.filter((k) => k in foods);
-  drawFilterButton('map');
+  if (view === 'map') drawFilter();
   if (map?.getSource('sitios')) pintarSitios(map, pins(), located());
   drawLogo();
 }
@@ -1233,7 +1277,7 @@ function fromCloud(list) {
   save();
   drawPins();
   if (view === 'list') drawList();
-  if (!$('filter-sheet').hidden) drawFilterSheet();
+  if (!$('filter').inert) buildFilter();
   if ($('card-sheet').hidden) return;
   const p = places.find((x) => x.id === openId);
   if (p) return drawCard(p);
@@ -1291,7 +1335,7 @@ $('update').onclick = async () => {
 async function checkForUpdate() {
   if (document.hidden) return;
   const latest = await latestVersion();
-  if (!adding && $('index').inert && sheets.every((s) => $(s).hidden)) autoUpdate(latest);
+  if (!adding && $('index').inert && $('filter').inert && sheets.every((s) => $(s).hidden)) autoUpdate(latest);
   else if (latest && latest !== VERSION) waiting = latest;
 }
 setInterval(checkForUpdate, 60000);

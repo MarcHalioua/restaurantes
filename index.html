@@ -14,26 +14,24 @@
 <link rel="icon" href="icono-foodie.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=45">
+<link rel="stylesheet" href="style.css?v=46">
 <link rel="preload" href="mapa/maplibre-gl.js" as="script">
 </head>
 <body>
-<script src="entrada.js?v=45"></script>
-<div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div><img id="logo" class="logo" src="logo/foodie.svg?v=45" width="116" height="56" alt="foodie"></div>
+<script src="entrada.js?v=46"></script>
+<div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div><img id="logo" class="logo" src="logo/foodie.svg?v=46" width="116" height="56" alt="foodie"></div>
 
 <button id="open-info" type="button" aria-label="Información del mapa y de la app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.6M12 7.6v.01"/></svg></button>
-<button id="map-filter" class="float filter" type="button">Filtrar</button>
 <p id="notice" class="float notice" role="status" hidden></p>
 
 <section id="list" aria-labelledby="list-title" hidden>
   <div id="ground"></div><div id="ground-fade"></div>
-  <img class="logo" src="logo/foodie.svg?v=45" width="116" height="56" alt="">
+  <img class="logo" src="logo/foodie.svg?v=46" width="116" height="56" alt="">
   <div id="pages"></div>
   <p id="list-empty" hidden>Todavía no hay restaurantes. Pulsa + para añadir el primero.</p>
   <h1 id="list-title" class="unseen">Restaurantes</h1>
   <button id="open-index" type="button" aria-label="Tipos de comida"></button>
   <div id="titles"></div>
-  <button id="list-filter" class="float filter" type="button">Filtrar</button>
   <p id="list-now" class="unseen" role="status"></p>
 </section>
 
@@ -42,6 +40,13 @@
   <button id="tab-list" type="button" aria-label="Restaurantes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path stroke-width="2.6" d="M4.7 6.5h.01M4.7 12h.01M4.7 17.5h.01"/></svg></button>
   <button id="tab-add" type="button" aria-label="Añadir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </nav>
+<button id="open-filter" type="button" aria-controls="filter" aria-expanded="false"></button>
+<section id="filter" aria-label="Filtro" inert>
+  <div class="pins"><div id="by-state" data-group="state" role="group" aria-label="Quién ha ido"></div><button id="filter-clear" type="button">Quitar</button></div>
+  <div><h2>Categoría</h2><div id="by-category" class="slide" data-group="category" role="group" aria-label="Categoría"></div></div>
+  <div><h2>Tipo de comida</h2><div id="by-food" class="slide" data-group="food" role="group" aria-label="Tipo de comida"></div></div>
+  <div><h2>Nota mínima <b id="filter-value"></b></h2><div id="filter-scale"><div id="filter-ticks" aria-hidden="true"></div><input id="filter-min" type="range" min="0" max="10" step="0.5" value="0" aria-label="Nota mínima"></div></div>
+</section>
 
 <section id="index" role="dialog" aria-label="Tipos de comida" inert>
   <header><button id="close-index" type="button">Cerrar</button></header>
@@ -76,7 +81,7 @@
 
 <section id="edit-sheet" class="sheet" aria-labelledby="edit-title" hidden>
   <div class="streets"></div>
-  <img class="logo" src="logo/foodie.svg?v=45" width="116" height="56" alt="">
+  <img class="logo" src="logo/foodie.svg?v=46" width="116" height="56" alt="">
   <header><h2 id="edit-title">Nuevo restaurante</h2><button id="edit-close" type="button" aria-label="Cerrar"><b hidden>¿Descartar?</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
   <form id="search-form" novalidate>
     <input id="f-name" type="text" aria-label="Nombre del restaurante" placeholder="Nombre" enterkeyhint="search" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false">
@@ -113,17 +118,6 @@
   <div id="c-actions"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
 </section>
 
-<section id="filter-sheet" class="sheet" aria-labelledby="filter-title" hidden>
-  <div class="streets"></div>
-  <header><p id="filter-where"></p><button id="filter-close" class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
-  <h2 id="filter-title">Filtrar</h2>
-  <fieldset id="by-state" class="pick"><legend>¿Hemos ido?</legend><div class="words"></div></fieldset>
-  <fieldset id="by-category" class="pick"><legend>Categoría</legend><div class="words"></div></fieldset>
-  <fieldset id="by-food" class="pick"><legend>Tipo de comida</legend><div class="words"></div></fieldset>
-  <fieldset id="by-nota" class="pick"><legend>Nota mínima</legend><div class="words"></div><p class="hint">Los pendientes salen siempre, porque aún no tienen nota.</p></fieldset>
-  <div id="filter-actions"><button id="filter-go" type="button"></button><button id="filter-clear" type="button">Quitar filtro</button></div>
-</section>
-
 <section id="info-sheet" class="sheet" aria-labelledby="info-title" hidden>
   <div class="streets"></div>
   <header><p>Versión <span id="version"></span></p><button class="close" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
@@ -145,10 +139,10 @@
   <details><summary>Ver el resultado de la prueba</summary><ul id="checks"></ul><pre id="log"></pre></details>
   <p id="where" class="hint"></p>
 </section>
-<script src="mapa.js?v=45"></script>
-<script src="ejemplos.js?v=45"></script>
-<script src="nube/config.js?v=45"></script>
-<script src="nube/nube.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="mapa.js?v=46"></script>
+<script src="ejemplos.js?v=46"></script>
+<script src="nube/config.js?v=46"></script>
+<script src="nube/nube.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>
