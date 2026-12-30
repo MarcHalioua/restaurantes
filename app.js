@@ -247,7 +247,7 @@ function changeFilter(group, values) {
 }
 
 // Pedir nota solo a los pendientes no puede dar nada: se dice por qué.
-const NO_RATED = 'Los pendientes no tienen nota';
+const NO_RATED = 'Los pendientes no tienen ñams';
 const unrated = (where) => filters[where].nota.length > 0 && filters[where].state.join() === 'pending';
 
 function drawFilter() {
@@ -264,9 +264,9 @@ function drawFilter() {
   }
   // La escala: en verde, las notas que pasan. A cero no filtra.
   const min = Number(filters[view].nota[0] || 0);
-  $('filter-nota').textContent = unrated(view) ? NO_RATED : 'Nota mínima';
+  $('filter-nota').textContent = unrated(view) ? NO_RATED : 'Ñams mínimos';
   $('filter-min').value = min;
-  $('filter-min').setAttribute('aria-valuetext', min ? `${number(min)} o más` : 'Cualquiera');
+  $('filter-min').setAttribute('aria-valuetext', min ? `${number(min)} ñams o más` : 'Cualquiera');
   $('filter-value').textContent = min ? number(min) : '';
   [...$('filter-ticks').children].forEach((t, i) => { t.className = !min || i / 2 < min ? '' : i / 2 === min ? 'on at' : 'on'; });
 }
@@ -359,7 +359,7 @@ const button = (onclick, className, ...content) => Object.assign(el('button', cl
 
 function listRow(p) {
   const n = scoreOf(p);
-  const label = n !== undefined ? '' : p.who.length ? 'Sin nota' : 'Pendiente';
+  const label = n !== undefined ? '' : p.who.length ? 'Sin ñams' : 'Pendiente';
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
   if (label) score.append(el('span', '', label));
@@ -368,7 +368,7 @@ function listRow(p) {
   rule.firstChild.style.width = `${(n || 0) * 10}%`;
   const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', el('span', 'what', el('b', '', p.name), ...(p.example ? [' ', el('i', '', 'Prueba')] : [])), score, rule);
   row.dataset.id = p.id;
-  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota: ${number(n)}`].filter(Boolean).join('. '));
+  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Ñams: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
 }
 
@@ -869,7 +869,7 @@ $('f-score').onchange = drawMark;
 function fillScore(n) {
   const steps = Array.from({ length: 21 }, (_, i) => 10 - i / 2);
   if (n !== undefined && !steps.includes(n)) steps.push(n);
-  $('f-score').replaceChildren(new Option('Sin nota', ''), ...steps.sort((a, b) => b - a).map((x) => new Option(number(x), x)));
+  $('f-score').replaceChildren(new Option('Sin ñams', ''), ...steps.sort((a, b) => b - a).map((x) => new Option(number(x), x)));
   $('f-score').value = n ?? '';
   drawMark();
 }
@@ -1030,7 +1030,7 @@ function drawCard(p) {
   const measure = el('i');
   measure.style.width = `${(n ?? 0) * 10}%`;
   $('c-score').hidden = !p.who.length;
-  $('c-score').replaceChildren(el('span', '', 'Nota'), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin nota' : number(n)), el('i', '', measure));
+  $('c-score').replaceChildren(el('span', '', 'Ñams'), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin ñams' : number(n)), el('i', '', measure));
   $('c-link').hidden = !p.link;
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
 }
