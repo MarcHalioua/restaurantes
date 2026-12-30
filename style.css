@@ -242,7 +242,7 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 #open-filter b{font-size:20px;font-weight:400;line-height:19px;color:var(--deep);font-variant-numeric:lining-nums}
 #open-filter span{font-size:12px;line-height:13px;color:var(--soft)}
 #open-filter:active{opacity:.5}
-#filter{-webkit-user-select:none;user-select:none;left:calc(50% - 143px);bottom:calc(var(--bar) + 4px);width:286px;padding:8px 0 12px;border-radius:28px;transform-origin:calc(100% - 26px) 100%;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
+#filter{-webkit-user-select:none;user-select:none;left:calc(50% - 143px);bottom:calc(var(--bar) + 4px);width:286px;padding:12px 0 6px;border-radius:28px;transform-origin:calc(100% - 26px) 100%;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
 #filter[inert]{transform:translateY(10px) scale(.92);opacity:0;visibility:hidden}
 #filter h2{display:flex;justify-content:space-between;margin:4px 20px 0;font-size:15px;font-weight:400;line-height:20px;color:var(--soft)}
 #filter h2 b{font-size:20px;font-weight:400;color:var(--deep);font-variant-numeric:lining-nums}
@@ -261,6 +261,11 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 .slide::-webkit-scrollbar{display:none}
 .slide button{flex:none;font-size:21px;line-height:1.2;letter-spacing:-.02em;transition:color .2s}
 .slide.some [aria-pressed=false]{color:#75827b}
+/* La nota solo sale al elegir sitios visitados. Los iconos van abajo del todo para que
+   no se muevan bajo el dedo cuando aparece. */
+#by-nota{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
+#by-nota.shown{grid-template-rows:1fr;opacity:1;visibility:inherit}
+#by-nota>div{min-height:0;overflow:hidden}
 /* La nota se elige en la misma escala de rayitas que los tipos en Restaurantes. */
 #filter-scale{position:relative;height:44px;margin:0 20px;border-radius:4px;touch-action:none;cursor:pointer}
 #filter-scale:has(:focus-visible){outline:3px solid #7cc3a1}

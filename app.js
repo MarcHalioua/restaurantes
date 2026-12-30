@@ -219,6 +219,9 @@ try {
   const stored = JSON.parse(sessionStorage.getItem(FILTERS)) || {};
   for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
 } catch { /* sin filtros */ }
+// La nota solo se puede pedir a sitios donde ya hemos ido: los pendientes no tienen.
+const canRate = (where) => filters[where].state.length > 0 && !filters[where].state.includes('pending');
+for (const w in filters) if (!canRate(w)) filters[w].nota = [];
 
 const STATES = { both: 'Hemos ido los dos', one: 'Solo ha ido uno', pending: 'Pendiente' };
 const valuesOf = {
@@ -226,9 +229,7 @@ const valuesOf = {
   category: (p) => p.categories || [],
   food: (p) => [plain(foodOf(p))],
 };
-// Un pendiente no tiene nota y pasa siempre: para quitarlos están los iconos.
-const enough = (p, min) => !p.who.length || scoreOf(p) >= Number(min);
-const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || (g === 'nota' ? enough(p, chosen[0]) : valuesOf[g](p).some((v) => chosen.includes(v))));
+const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || (g === 'nota' ? scoreOf(p) >= Number(chosen[0]) : valuesOf[g](p).some((v) => chosen.includes(v))));
 const filtering = (where) => Object.values(filters[where]).some((chosen) => chosen.length);
 // Sin ubicación no hay icono: esos no cuentan en el mapa.
 const filterable = (where) => (where === 'map' ? places.filter((p) => p.location) : listed());
@@ -243,6 +244,7 @@ function foodOptions() {
 // El botón, junto a la barra, y el panel sirven a la pestaña que se está viendo.
 function changeFilter(group, values) {
   filters[view][group] = values;
+  if (!canRate(view)) filters[view].nota = []; // no puede filtrar algo que no se ve
   try { sessionStorage.setItem(FILTERS, JSON.stringify(filters)); } catch { /* se pierde al recargar */ }
   if (view === 'map') drawPins(); else drawList();
 }
@@ -259,6 +261,8 @@ function drawFilter() {
     box.classList.toggle('some', chosen.length > 0);
     for (const o of box.children) o.setAttribute('aria-pressed', chosen.includes(o.dataset.key));
   }
+  $('by-nota').classList.toggle('shown', canRate(view));
+  $('by-nota').inert = !canRate(view);
   // La escala: en verde, las notas que pasan. A cero no filtra.
   const min = Number(filters[view].nota[0] || 0);
   $('filter-min').value = min;
