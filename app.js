@@ -209,12 +209,14 @@ $('info-pins').append(...[['pending', 'Pendiente: aún no habéis ido'], ['one',
 const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
 const byText = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 
-// La conjunta solo existe con las dos notas. Con una, se dice de quién es.
-function scoreOf({ who, scores: { Marc, Claudia } }) {
-  if (Marc !== undefined && Claudia !== undefined) return [(Marc + Claudia) / 2, ''];
-  if (Marc !== undefined) return [Marc, 'Marc'];
-  if (Claudia !== undefined) return [Claudia, 'Claudia'];
-  return [undefined, who.length ? 'Sin nota' : 'Pendiente'];
+// Una sola nota por restaurante, `nota`, haya ido uno o los dos (eso lo dice `who`).
+// Hasta la versión 41 cada uno ponía la suya, en `scores`. Esas no se borran: mientras
+// no se cambie la nota, vale su media, o la única que haya. `nota: null` es quitarla.
+function scoreOf({ who, nota, scores }) {
+  if (!who.length) return undefined;
+  if (nota !== undefined) return nota ?? undefined;
+  const old = Object.values(scores || {});
+  return old.length ? old.reduce((a, b) => a + b) / old.length : undefined;
 }
 
 const el = (tag, className, ...content) => {
@@ -226,7 +228,8 @@ const el = (tag, className, ...content) => {
 const button = (onclick, className, ...content) => Object.assign(el('button', className, ...content), { type: 'button', onclick });
 
 function listRow(p) {
-  const [n, label] = scoreOf(p);
+  const n = scoreOf(p);
+  const label = n !== undefined ? '' : p.who.length ? 'Sin nota' : 'Pendiente';
   const score = el('span', 'score');
   if (n !== undefined) score.append(el('b', '', number(n)));
   if (label) score.append(el('span', '', label));
@@ -235,7 +238,7 @@ function listRow(p) {
   rule.firstChild.style.width = `${(n || 0) * 10}%`;
   const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', el('span', 'what', el('b', '', p.name), ...(p.example ? [' ', el('i', '', 'Prueba')] : [])), score, rule);
   row.dataset.id = p.id;
-  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota ${label ? `de ${label}` : 'conjunta'}: ${number(n)}`].filter(Boolean).join('. '));
+  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Nota: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
 }
 
@@ -723,13 +726,15 @@ function pickWords(slot, texts, selected, multiple, onChange) {
 
 const number = (n) => String(n).replace('.', ',');
 
-function drawMarks() {
-  for (const id of ['f-marc', 'f-claudia']) $(id).nextElementSibling.style.width = `${$(id).value * 10}%`;
-}
-for (const id of ['f-marc', 'f-claudia']) {
-  $(id).append(new Option('Sin nota', ''));
-  for (let n = 10; n >= 0; n -= 0.5) $(id).append(new Option(number(n), n));
-  $(id).onchange = drawMarks;
+function drawMark() { $('f-score').nextElementSibling.style.width = `${$('f-score').value * 10}%`; }
+$('f-score').onchange = drawMark;
+// Una media antigua puede no caer en medio punto (7,75): se añade a la lista tal cual.
+function fillScore(n) {
+  const steps = Array.from({ length: 21 }, (_, i) => 10 - i / 2);
+  if (n !== undefined && !steps.includes(n)) steps.push(n);
+  $('f-score').replaceChildren(new Option('Sin nota', ''), ...steps.sort((a, b) => b - a).map((x) => new Option(number(x), x)));
+  $('f-score').value = n ?? '';
+  drawMark();
 }
 
 function today() {
@@ -740,9 +745,7 @@ function today() {
 function fillForm(p) {
   draft = structuredClone(p);
   $('f-date').value = p.date || today();
-  $('f-marc').value = p.scores.Marc ?? '';
-  $('f-claudia').value = p.scores.Claudia ?? '';
-  drawMarks();
+  fillScore(scoreOf(p));
   pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
@@ -754,11 +757,7 @@ function fillForm(p) {
     $('f-food-other').hidden = v !== OTHER;
     if (v === OTHER) $('f-food-other').focus();
   });
-  const showVisit = () => {
-    $('f-visit').hidden = !draft.who.length;
-    $('f-marc-box').hidden = !draft.who.includes('Marc');
-    $('f-claudia-box').hidden = !draft.who.includes('Claudia');
-  };
+  const showVisit = () => { $('f-visit').hidden = !draft.who.length; };
   pickWords($('f-who'), ['Marc', 'Claudia'], p.who, true, (v) => { draft.who = v; showVisit(); });
   showVisit();
   $('edit-error').hidden = true;
@@ -839,12 +838,11 @@ $('edit-form').onsubmit = (e) => {
   $('edit-error').hidden = !problem;
   if (problem) return;
 
-  const scores = {};
-  for (const [who, id] of [['Marc', 'f-marc'], ['Claudia', 'f-claudia']]) {
-    if (draft.who.includes(who) && $(id).value !== '') scores[who] = Number($(id).value);
-  }
   // El link ya no se pide, pero los que haya se conservan en `draft`.
-  const p = { ...draft, name, food, scores, date: draft.who.length ? $('f-date').value : '' };
+  const p = { ...draft, name, food, date: draft.who.length ? $('f-date').value : '' };
+  // Solo se escribe si ha cambiado: editar otra cosa no convierte las notas antiguas.
+  const nota = draft.who.length && $('f-score').value !== '' ? Number($('f-score').value) : null;
+  if (nota !== (scoreOf(editing || draft) ?? null)) p.nota = nota;
   const before = places;
   places = [...places.filter((x) => x.id !== p.id), p];
   if (!save()) {
@@ -897,20 +895,12 @@ function drawCard(p) {
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
   $('c-kind').textContent = p.categories.join(', ');
   $('c-state').textContent = stateText(p) + (p.date ? `, ${p.date.split('-').reverse().join('/')}` : '');
-  const { Marc, Claudia } = p.scores;
-  const joint = Marc !== undefined && Claudia !== undefined ? (Marc + Claudia) / 2 : undefined;
-  // Una fila por nota; quien ha ido sin puntuar sale como «Sin nota».
-  const rows = [['Marc', Marc], ['Claudia', Claudia]].filter(([who, n]) => n !== undefined || p.who.includes(who));
-  if (joint !== undefined) rows.push(['Conjunta', joint]);
-  $('c-scores').replaceChildren(...rows.map(([label, n]) => {
-    const rule = el('i');
-    const measure = el('i');
-    measure.style.width = `${(n ?? 0) * 10}%`;
-    rule.append(measure);
-    const row = el('p');
-    row.append(el('span', '', label), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin nota' : number(n)), rule);
-    return row;
-  }));
+  // La nota, con su raya de 0 a 10. Los pendientes no la llevan.
+  const n = scoreOf(p);
+  const measure = el('i');
+  measure.style.width = `${(n ?? 0) * 10}%`;
+  $('c-score').hidden = !p.who.length;
+  $('c-score').replaceChildren(el('span', '', 'Nota'), el('b', n === undefined ? 'none' : '', n === undefined ? 'Sin nota' : number(n)), el('i', '', measure));
   $('c-link').hidden = !p.link;
   if (p.link) $('c-link').href = p.link; else $('c-link').removeAttribute('href');
 }

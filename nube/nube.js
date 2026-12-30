@@ -69,11 +69,8 @@ const Nube = (() => {
   const remove = (id) => fb.deleteDoc(ref(id));
   function change(before, after) {
     const diff = {};
-    for (const k of ['name', 'food', 'link', 'date', 'categories', 'location', 'locatedAt']) {
+    for (const k of ['name', 'nota', 'food', 'link', 'date', 'categories', 'location', 'locatedAt']) {
       if (after[k] !== undefined && !same(before[k], after[k])) diff[k] = clean({ v: after[k] }).v;
-    }
-    for (const n of Object.keys(CORREOS)) {
-      if (before.scores[n] !== after.scores[n]) diff[`scores.${n}`] = after.scores[n] ?? fb.deleteField();
     }
     // Una sola orden por campo: si alguien entra y alguien sale a la vez, se envía entero.
     const came = after.who.filter((n) => !before.who.includes(n)), left = before.who.filter((n) => !after.who.includes(n));

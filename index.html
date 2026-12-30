@@ -14,19 +14,19 @@
 <link rel="icon" href="icono-foodie.png">
 <link rel="stylesheet" href="mapa/maplibre-gl.css">
 <link rel="preload" href="letra/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 <link rel="preload" href="mapa/maplibre-gl.js" as="script">
 </head>
 <body>
-<script src="entrada.js?v=41"></script>
-<div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div><img id="logo" class="logo" src="logo/foodie.svg?v=41" width="116" height="56" alt="foodie"></div>
+<script src="entrada.js?v=42"></script>
+<div id="map-frame"><div id="map" aria-label="Mapa de Madrid"></div><img id="logo" class="logo" src="logo/foodie.svg?v=42" width="116" height="56" alt="foodie"></div>
 
 <button id="open-info" type="button" aria-label="Información del mapa y de la app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.6M12 7.6v.01"/></svg></button>
 <p id="notice" class="float notice" role="status" hidden></p>
 
 <section id="list" aria-labelledby="list-title" hidden>
   <div id="ground"></div><div id="ground-fade"></div>
-  <img class="logo" src="logo/foodie.svg?v=41" width="116" height="56" alt="">
+  <img class="logo" src="logo/foodie.svg?v=42" width="116" height="56" alt="">
   <div id="pages"></div>
   <p id="list-empty" hidden>Todavía no hay restaurantes. Pulsa + para añadir el primero.</p>
   <h1 id="list-title" class="unseen">Restaurantes</h1>
@@ -74,7 +74,7 @@
 
 <section id="edit-sheet" class="sheet" aria-labelledby="edit-title" hidden>
   <div class="streets"></div>
-  <img class="logo" src="logo/foodie.svg?v=41" width="116" height="56" alt="">
+  <img class="logo" src="logo/foodie.svg?v=42" width="116" height="56" alt="">
   <header><h2 id="edit-title">Nuevo restaurante</h2><button id="edit-close" type="button" aria-label="Cerrar"><b hidden>¿Descartar?</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg></button></header>
   <form id="search-form" novalidate>
     <input id="f-name" type="text" aria-label="Nombre del restaurante" placeholder="Nombre" enterkeyhint="search" autocapitalize="words" autocorrect="off" autocomplete="off" spellcheck="false">
@@ -93,10 +93,8 @@
     <div id="f-visit" hidden>
       <label for="f-date">Fecha de la visita</label>
       <input id="f-date" type="date">
-      <div class="pair">
-        <div id="f-marc-box"><label for="f-marc">Nota de Marc</label><select id="f-marc"></select><i class="mark"></i></div>
-        <div id="f-claudia-box"><label for="f-claudia">Nota de Claudia</label><select id="f-claudia"></select><i class="mark"></i></div>
-      </div>
+      <label for="f-score">Nota</label>
+      <select id="f-score"></select><i class="mark"></i>
     </div>
     <p id="edit-error" class="error" role="alert" hidden></p>
     <button id="f-save" type="submit">Guardar</button>
@@ -109,7 +107,7 @@
   <h2 id="c-name"></h2>
   <p id="c-kind"></p>
   <p id="c-state" class="hint"></p>
-  <div id="c-scores"></div>
+  <p id="c-score"></p>
   <a id="c-link" target="_blank" rel="noopener" hidden>Reservar</a>
   <div id="c-google"></div>
   <div id="c-actions"><button id="c-edit" type="button">Editar</button><button id="c-delete" type="button">Borrar</button></div>
@@ -136,10 +134,10 @@
   <details><summary>Ver el resultado de la prueba</summary><ul id="checks"></ul><pre id="log"></pre></details>
   <p id="where" class="hint"></p>
 </section>
-<script src="mapa.js?v=41"></script>
-<script src="ejemplos.js?v=41"></script>
-<script src="nube/config.js?v=41"></script>
-<script src="nube/nube.js?v=41"></script>
-<script src="app.js?v=41"></script>
+<script src="mapa.js?v=42"></script>
+<script src="ejemplos.js?v=42"></script>
+<script src="nube/config.js?v=42"></script>
+<script src="nube/nube.js?v=42"></script>
+<script src="app.js?v=42"></script>
 </body>
 </html>
