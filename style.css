@@ -231,7 +231,7 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 .credit-off #map .maplibregl-ctrl-attrib{opacity:0;visibility:hidden}
 #enter-who{margin-top:16px}
 #enter-form>button:disabled{color:var(--soft)}
-/* Filtro: un botón junto a la barra y un panel del mismo ancho que los dos.
+/* Filtro: un botón junto a la barra y un panel de cristal del mismo ancho que los dos.
    La barra (226) deja sitio al botón (52) y el conjunto (286) queda centrado. */
 .tabs{left:calc(50% - 30px);transition:left .3s cubic-bezier(.2,.8,.2,1)}
 .adding .tabs{left:50%}
@@ -243,10 +243,8 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 #open-filter b{font-size:20px;font-weight:400;line-height:19px;color:var(--deep);font-variant-numeric:lining-nums}
 #open-filter span{font-size:12px;line-height:13px;color:var(--soft)}
 #open-filter:active{opacity:.5}
-#filter{-webkit-user-select:none;user-select:none;left:calc(50% - 143px);bottom:calc(var(--bar) + 4px);width:286px;z-index:2;padding:8px 0 12px;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
-#filter[inert]{transform:translateY(14px);opacity:0;visibility:hidden}
-/* Niebla: el panel no tiene caja. Lo de detrás se funde hacia abajo, a todo lo ancho. */
-#filter::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;top:-110px;bottom:calc(-20px - var(--bar));transform:translateX(-50%);background:linear-gradient(#ebf0ec00,#ebf0ecc7 80px,#ebf0ecf5 130px,var(--tint));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);--mask:linear-gradient(#0000,#000 100px);-webkit-mask:var(--mask);mask:var(--mask);pointer-events:none}
+#filter{-webkit-user-select:none;user-select:none;left:calc(50% - 143px);bottom:calc(var(--bar) + 4px);width:286px;z-index:3;background:#f1f6f26b;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 8px 30px #1030241a,inset 0 0 0 .5px #ffffffb3;padding:8px 0 12px;border-radius:28px;transform-origin:calc(100% - 26px) 100%;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility .32s}
+#filter[inert]{transform:translateY(10px) scale(.92);opacity:0;visibility:hidden}
 #filter h2{display:flex;justify-content:space-between;margin:4px 20px 0;font-size:15px;font-weight:400;line-height:20px;color:var(--soft)}
 #filter h2 b{font-size:20px;font-weight:400;color:var(--deep);font-variant-numeric:lining-nums}
 #filter button{min-height:44px;padding:0;border:0;border-radius:4px;background:none;color:inherit;font-weight:300;-webkit-tap-highlight-color:transparent}

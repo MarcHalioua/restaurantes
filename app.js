@@ -327,7 +327,7 @@ $('filter-scale').onpointerup = showFiltered;
 function showFiltered() {
   const found = pins();
   if (view !== 'map' || !map || !filtering('map') || !found.length) return;
-  const low = $('filter').getBoundingClientRect().top - 50; // la niebla empieza antes que el panel
+  const low = $('filter').getBoundingClientRect().top;
   if (found.some((p) => { const { x, y } = map.project([p.lng, p.lat]); return x > 10 && x < innerWidth - 10 && y > 90 && y < low; })) return;
   const b = new maplibregl.LngLatBounds();
   for (const p of found) b.extend([p.lng, p.lat]);
