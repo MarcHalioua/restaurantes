@@ -169,7 +169,6 @@ legend{margin-top:0}
 #edit-form input,#edit-form select{display:block;height:50px;padding:0;border:0;border-bottom:1.5px solid #0f5c4338;border-radius:0;background:none;outline:0;caret-color:var(--deep);font-size:25px;font-weight:300;letter-spacing:-.02em;text-align:left}
 #edit-form input:focus,#edit-form select:focus,#f-food-other{border-bottom-color:var(--deep)}
 #edit-form input::placeholder{color:#75827b;opacity:1}
-#f-date::-webkit-date-and-time-value{margin:0;text-align:left}
 /* Como en Restaurantes, la raya mide la nota de 0 a 10. */
 .mark{display:block;height:1.5px;margin-top:-1.5px;background:var(--deep);width:0;transition:width .35s cubic-bezier(.2,.8,.2,1)}
 #edit-form select:focus{border-bottom-color:#0f5c4370}

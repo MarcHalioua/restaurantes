@@ -737,14 +737,8 @@ function fillScore(n) {
   drawMark();
 }
 
-function today() {
-  const d = new Date();
-  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-
 function fillForm(p) {
   draft = structuredClone(p);
-  $('f-date').value = p.date || today();
   fillScore(scoreOf(p));
   pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
@@ -832,14 +826,13 @@ $('edit-form').onsubmit = (e) => {
   const problem = !name ? 'Escribe el nombre.'
     : !draft.categories.length ? 'Elige al menos una categoría.'
     : !food ? 'Elige el tipo de comida.'
-    : draft.who.length && !$('f-date').value ? 'Pon la fecha de la visita.'
     : !draft.location && !editing ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : waitCloud();
   $('edit-error').textContent = problem;
   $('edit-error').hidden = !problem;
   if (problem) return;
 
-  // El link ya no se pide, pero los que haya se conservan en `draft`.
-  const p = { ...draft, name, food, date: draft.who.length ? $('f-date').value : '' };
+  // El link y la fecha ya no se piden, pero los que haya se conservan en `draft`.
+  const p = { ...draft, name, food };
   // Solo se escribe si ha cambiado: editar otra cosa no convierte las notas antiguas.
   const nota = draft.who.length && $('f-score').value !== '' ? Number($('f-score').value) : null;
   if (nota !== (scoreOf(editing || draft) ?? null)) p.nota = nota;
@@ -894,7 +887,7 @@ function drawCard(p) {
   $('c-name').classList.remove('long');
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
   $('c-kind').textContent = p.categories.join(', ');
-  $('c-state').textContent = stateText(p) + (p.date ? `, ${p.date.split('-').reverse().join('/')}` : '');
+  $('c-state').textContent = stateText(p);
   // La nota, con su raya de 0 a 10. Los pendientes no la llevan.
   const n = scoreOf(p);
   const measure = el('i');
