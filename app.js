@@ -983,6 +983,7 @@ $('edit-form').onsubmit = (e) => {
     return;
   }
   check('saved', true);
+  markSeen([p.id]);
   const from = editing;
   toCloud(() => (from ? Nube.change(from, p) : Nube.add(p)));
   adding = false;
@@ -1002,6 +1003,8 @@ function openCard(id) {
   const p = places.find((x) => x.id === id);
   if (!p) return;
   openId = id;
+  markSeen([id]);
+  drawNews();
   show('card-sheet');
   drawCard(p);
   $('c-delete').textContent = 'Borrar';
@@ -1047,11 +1050,97 @@ $('c-delete').onclick = () => {
   const id = openId;
   places = places.filter((p) => p.id !== id);
   save();
+  markSeen([id]);
   toCloud(() => Nube.remove(id));
   drawPins();
   show(null);
   notice('Restaurante borrado.');
 };
+
+/* ---------- Novedades ---------- */
+
+// Qué ha tocado la otra persona desde la última vez. Este móvil recuerda cómo ha visto
+// cada sitio y lo compara con lo que llega. Solo cuenta lo que se escribe a mano: la
+// ubicación se renueva sola.
+const SEEN = 'foodie-visto';
+const print = (p) => ({ name: p.name, food: foodOf(p), categories: [...p.categories || []].sort(), who: [...p.who].sort(), nota: scoreOf(p) ?? null });
+const printAll = (list) => Object.fromEntries(list.map((p) => [p.id, print(p)]));
+let seen = null; // null: aún no se ha mirado nunca, y lo primero que llegue no es novedad
+try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch { /* se empieza de nuevo */ }
+// Al estrenar los avisos, lo que ya había en el móvil está visto.
+if (!seen && linked() && places.length) {
+  seen = printAll(places);
+  markSeen([]); // solo lo guarda
+}
+let unfolded = false;
+
+function markSeen(ids) {
+  if (!linked() || !seen) return;
+  for (const id of ids) {
+    const p = places.find((x) => x.id === id);
+    if (p) seen[id] = print(p); else delete seen[id];
+  }
+  try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch { /* volverá a salir */ }
+}
+
+const nams = (n) => (n === null ? 'Sin ñams' : `${number(n)} ${n === 1 ? 'ñam' : 'ñams'}`);
+
+// `mine`: hecho por la misma persona desde otro aparato. No es novedad para ella.
+function findNews() {
+  const me = localStorage.getItem(LINKED), added = [], changed = [];
+  const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const p of places) {
+    const a = seen[p.id], b = print(p);
+    if (!a) {
+      added.push({ id: p.id, kind: 'added', name: p.name, what: b.who.length ? nams(b.nota) : 'Pendiente', mine: p.creadoPor === me });
+      continue;
+    }
+    const what = [];
+    if (a.name !== b.name) what.push(`Antes, «${a.name}»`);
+    if (!equal(a.who, b.who)) what.push(stateText(p));
+    if (a.nota !== b.nota && b.who.length) what.push(a.nota === null || b.nota === null ? nams(b.nota) : `De ${number(a.nota)} a ${nams(b.nota)}`);
+    if (plain(a.food) !== plain(b.food)) what.push(b.food);
+    if (!equal(a.categories, b.categories)) what.push(p.categories.join(', '));
+    if (what.length) changed.push({ id: p.id, kind: 'changed', name: p.name, what: what.join('. '), mine: p.cambiadoPor === me });
+  }
+  const there = new Set(places.map((p) => p.id));
+  const removed = Object.keys(seen).filter((id) => !there.has(id)).map((id) => ({ id, kind: 'removed', name: seen[id].name, what: '' }));
+  return [...added, ...changed, ...removed];
+}
+
+function drawNews() {
+  const box = $('news');
+  if (!linked() || !seen) { box.hidden = true; return; }
+  const all = findNews(), news = all.filter((x) => !x.mine);
+  if (news.length < all.length) markSeen(all.filter((x) => x.mine).map((x) => x.id));
+  box.hidden = !news.length;
+  if (news.length < 2) unfolded = false;
+  box.classList.toggle('open', unfolded);
+  if (!news.length) return box.replaceChildren();
+  const open = (x) => {
+    if (x.kind !== 'removed') return openCard(x.id);
+    markSeen([x.id]);
+    drawNews();
+  };
+  const line = (top, name, what, onclick) => button(onclick, 'news-line', el('small', '', top), el('b', '', name), ...(what ? [el('span', '', what)] : []));
+  const count = (kind, one, many) => { const n = news.filter((x) => x.kind === kind).length; return n ? [`${n} ${n === 1 ? one : many}`] : []; };
+  let inside;
+  if (news.length === 1) {
+    const [x] = news;
+    // De un borrado no queda quién lo hizo: no se le atribuye a nadie.
+    inside = [line({ added: `${other()} ha añadido`, changed: `${other()} ha cambiado`, removed: 'Se ha borrado' }[x.kind], x.name, x.what, () => open(x))];
+  } else if (!unfolded) {
+    inside = [line(other(), `${news.length} novedades`, [...count('added', 'nuevo', 'nuevos'), ...count('changed', 'cambiado', 'cambiados'), ...count('removed', 'borrado', 'borrados')].join(', '), () => { unfolded = true; drawNews(); })];
+    inside[0].setAttribute('aria-expanded', 'false');
+  } else {
+    const detail = { added: (x) => `Nuevo. ${x.what}`, changed: (x) => x.what, removed: () => 'Borrado' };
+    inside = [el('p', '', `Novedades de ${other()}`), el('ul', '', ...news.map((x) => el('li', '', button(() => open(x), '', el('b', '', x.name), el('span', '', detail[x.kind](x))))))];
+  }
+  const close = button(() => { markSeen(news.map((x) => x.id)); drawNews(); }, 'news-close');
+  close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></svg>';
+  close.setAttribute('aria-label', 'Cerrar las novedades');
+  box.replaceChildren(...inside, close);
+}
 
 /* ---------- Arranque ---------- */
 
@@ -1163,6 +1252,7 @@ function restore(text) {
     save();
     throw new Error('No se han podido guardar en este móvil. No se ha cambiado nada.');
   }
+  markSeen(missing.map((p) => p.id));
   if (missing.length) toCloud(() => Nube.upload(missing));
   if (copy.ejemplos === false) showExamples(false);
   drawPins();
@@ -1276,9 +1366,12 @@ addEventListener('online', startCloud);
 
 const asText = (list) => JSON.stringify([...list].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => Object.entries(p).sort()));
 function fromCloud(list) {
+  if (!seen) { seen = printAll(list); markSeen([]); }
   if (asText(list) === asText(places)) return;
   places = list;
   save();
+  if (!$('card-sheet').hidden) markSeen([openId]); // se está viendo cambiar
+  drawNews();
   drawPins();
   if (view === 'list') drawList();
   if (!$('filter').inert) buildFilter();
@@ -1371,6 +1464,7 @@ async function boot() {
   if (NUBE && !linked() && !savedKey && !places.length) openEnter();
   else if (!savedKey && !linked()) showKey();
   await window.entrada?.fin;
+  drawNews();
   startCloud();
   if (savedKey) startGoogle(savedKey);
   const before = localStorage.getItem('restaurantes-prueba-version');

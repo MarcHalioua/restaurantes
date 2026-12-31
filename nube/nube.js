@@ -78,7 +78,9 @@ const Nube = (() => {
     else if (came.length) diff.who = fb.arrayUnion(...came);
     else if (left.length) diff.who = fb.arrayRemove(...left);
     if (!Object.keys(diff).length) return Promise.resolve();
-    return fb.updateDoc(ref(after.id), { ...diff, ...stamp() });
+    // La ubicación se renueva sola: no cuenta como cambio de nadie (lo usan las novedades).
+    const byHand = Object.keys(diff).some((k) => k !== 'location' && k !== 'locatedAt');
+    return fb.updateDoc(ref(after.id), byHand ? { ...diff, ...stamp() } : diff);
   }
 
   // `onPlaces` recibe siempre la lista entera. La copia de Firebase en el móvil

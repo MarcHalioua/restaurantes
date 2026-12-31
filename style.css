@@ -271,3 +271,29 @@ gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-
 #filter-ticks .on{background:var(--deep)}
 #filter-ticks .at{height:28px}
 @media(prefers-reduced-motion:reduce){.tabs,#filter,#filter *{transition:none}}
+/* Aviso de novedades: el mismo cristal y el mismo sitio que el panel del filtro. */
+#news{position:fixed;z-index:3;left:calc(50% - 143px);bottom:calc(var(--bar) + 4px);width:286px;padding:12px 52px 13px 20px;border-radius:28px;background:#f1f6f2a6;-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);box-shadow:0 8px 30px #1030241a,inset 0 0 0 .5px #ffffffb3;font-family:Jost,-apple-system,system-ui,sans-serif;animation:news .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes news{from{opacity:0;transform:translateY(14px)}}
+#news button{border:0;border-radius:4px;background:none;font-weight:400;color:inherit;-webkit-tap-highlight-color:transparent}
+#news button:active{opacity:.5}
+#news .news-line{display:block;width:100%;padding:0;text-align:left}
+#news :is(small,span,b){display:block;overflow-wrap:anywhere}
+#news :is(small,span,p){margin:0;font-size:15px;line-height:20px;color:var(--soft)}
+#news b{font-size:25px;font-weight:300;line-height:1.2;letter-spacing:-.02em}
+#news span{color:var(--deep)}
+#news .news-close{position:absolute;top:4px;right:6px;display:grid;place-items:center;width:44px;height:44px;min-height:0;padding:0;color:#4d5852}
+#news .news-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+#news.open{padding:16px 0 8px}
+#news.open p{padding:0 52px 4px 20px}
+#news ul{list-style:none;max-height:min(340px,46vh);margin:0;padding:0 20px 14px;--mask:linear-gradient(#000 calc(100% - 26px),#0000);-webkit-mask:var(--mask);mask:var(--mask);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#news li button{display:block;width:100%;min-height:56px;padding:7px 0;text-align:left}
+#news li b{font-size:21px}
+/* Con el filtro abierto o una frase del móvil en ese sitio, espera debajo. */
+body:has(#filter:not([inert])) #news,#notice:not([hidden])~#news,body:has(.sheet:not([hidden])) #news,body:has(#index:not([inert])) #news{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#news{animation:none}}
+/* La última línea pasa por debajo de la cruz: cabe entera. */
+#news .news-line span{margin-right:-34px}
+/* Mientras se ve el crédito del mapa (lo pide su licencia), el aviso le deja sitio. */
+#news{transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
+body:not(.credit-off):not(.listing) #news{bottom:calc(var(--bar) + 36px)}
+@media(prefers-reduced-motion:reduce){#news{transition:none}}
