@@ -6,6 +6,10 @@ const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
+// Picoteo se llama Tapeo en pantalla desde la 59. Guardado sigue siendo «Picoteo»: así
+// no hay que tocar los datos, y vale también para un móvil con la versión anterior.
+const SHOWN = { Picoteo: 'Tapeo' };
+const shown = (category) => SHOWN[category] || category;
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
 // Con solo estas no se pide el tipo de comida: la categoría hace de tipo.
 const NO_FOOD_NEEDED = ['Desayunos', 'Copas'];
@@ -291,7 +295,7 @@ function buildFilter() {
   };
   const word = (key, name) => el('span', '', name);
   fill('state', STATES, (key) => el('span', '', pin(key)));
-  fill('category', Object.fromEntries(CATEGORIES.map((c) => [c, c])), word);
+  fill('category', Object.fromEntries(CATEGORIES.map((c) => [c, shown(c)])), word);
   fill('food', foodOptions(), word);
   drawFilter();
 }
@@ -370,7 +374,7 @@ function listRow(p) {
   rule.firstChild.style.width = `${(n || 0) * 10}%`;
   const row = button(() => (p.example ? notice(`${p.name} es de prueba: no tiene ficha. Al final de la lista puedes quitar todos los de prueba.`) : openCard(p.id)), 'row', el('span', 'what', el('b', '', p.name), ...(p.example ? [' ', el('i', '', 'Prueba')] : [])), score, rule);
   row.dataset.id = p.id;
-  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.join(', '), stateText(p), n === undefined ? '' : `Ñams: ${number(n)}`].filter(Boolean).join('. '));
+  row.setAttribute('aria-label', [p.name, p.example ? 'De prueba' : '', p.categories.map(shown).join(', '), stateText(p), n === undefined ? '' : `Ñams: ${number(n)}`].filter(Boolean).join('. '));
   return el('li', '', row);
 }
 
@@ -438,7 +442,7 @@ function drawList() {
   const before = Math.max(list.now, 0);
   list.groups = groupByFood();
   list.pages = list.groups.map((g) => {
-    const page = el('section', 'page', ...(NO_FOOD_NEEDED.includes(g.food) ? [el('ul', '', ...g.items.map(listRow))] : byCategory(g.items).flatMap(([name, items]) => [el('h2', '', name), el('ul', '', ...items.map(listRow))])));
+    const page = el('section', 'page', ...(NO_FOOD_NEEDED.includes(g.food) ? [el('ul', '', ...g.items.map(listRow))] : byCategory(g.items).flatMap(([name, items]) => [el('h2', '', shown(name)), el('ul', '', ...items.map(listRow))])));
     if (g.items.some((p) => p.example)) page.append(button(() => $('examples').click(), 'drop', 'Quitar los restaurantes de prueba'));
     page.setAttribute('aria-label', g.food);
     page.onscroll = askMove;
@@ -859,17 +863,18 @@ function setLocation(p, location) {
 let draft = null;
 let editing = null; // la ficha como estaba al abrir la edición
 
-function pickWords(slot, texts, selected, multiple, onChange) {
+function pickWords(slot, texts, selected, multiple, onChange, name = (text) => text) {
   slot.replaceChildren(...texts.map((text) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.append(el('span', '', text));
+    b.value = text;
+    b.append(el('span', '', name(text)));
     b.setAttribute('aria-pressed', selected.includes(text));
     b.onclick = () => {
       const on = b.getAttribute('aria-pressed') !== 'true';
       if (!multiple) for (const other of slot.children) other.setAttribute('aria-pressed', false);
       b.setAttribute('aria-pressed', on);
-      onChange([...slot.children].filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.textContent));
+      onChange([...slot.children].filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.value));
     };
     return b;
   }));
@@ -899,7 +904,7 @@ function drawSteps() {
 function fillForm(p) {
   draft = structuredClone(p);
   fillScore(scoreOf(p));
-  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; drawSteps(); $('edit-error').hidden = true; });
+  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; drawSteps(); $('edit-error').hidden = true; }, shown);
   drawSteps();
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
@@ -1052,7 +1057,7 @@ function drawCard(p) {
   // Si no cabe en una línea al tamaño grande, se reduce y se parte en varias.
   $('c-name').classList.remove('long');
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
-  $('c-kind').textContent = p.categories.join(', ');
+  $('c-kind').textContent = p.categories.map(shown).join(', ');
   $('c-kind').hidden = onlyDrinks(p.categories); // ya sale arriba, como tipo
   $('c-state').textContent = stateText(p);
   // Los ñams, en grande, con su raya de 0 a 10. Los pendientes no los llevan.
@@ -1129,7 +1134,7 @@ function findNews() {
     const foods = foodsOf(b);
     // Si el tipo es la propia categoría, ya sale en la línea de abajo.
     if (plain(foodsOf(a).join()) !== plain(foods.join()) && !foods.some((f) => b.categories.includes(f))) what.push(foods.join(', '));
-    if (!equal(a.categories, b.categories)) what.push(p.categories.join(', '));
+    if (!equal(a.categories, b.categories)) what.push(p.categories.map(shown).join(', '));
     if (what.length) changed.push({ id: p.id, kind: 'changed', name: p.name, what: what.join('. '), mine: p.cambiadoPor === me });
   }
   const there = new Set(places.map((p) => p.id));
