@@ -5,10 +5,11 @@
 const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 
 const MADRID = { lat: 40.4300, lng: -3.6950 };
-const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
-// Picoteo se llama Tapeo en pantalla desde la 59. Guardado sigue siendo «Picoteo»: así
-// no hay que tocar los datos, y vale también para un móvil con la versión anterior.
-const SHOWN = { Picoteo: 'Tapeo' };
+const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo', 'De picoteo'];
+// Ojo: el nombre guardado no siempre es el que se ve. Lo guardado como «Picoteo» es
+// Aperitivo (antes, Tapeo); la categoría Picoteo, nueva en la 60, se guarda como «De
+// picoteo». Así ningún sitio antiguo cambia de categoría ni hay que tocar los datos.
+const SHOWN = { Picoteo: 'Aperitivo', 'De picoteo': 'Picoteo' };
 const shown = (category) => SHOWN[category] || category;
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
 // Con solo estas no se pide el tipo de comida: la categoría hace de tipo.
