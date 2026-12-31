@@ -54,7 +54,7 @@ legend{margin-top:0}
 #list,#index{--safe:env(safe-area-inset-top);font-family:Jost,-apple-system,system-ui,sans-serif}
 #list{position:fixed;z-index:1;inset:0;overflow:hidden;overflow:clip;background:var(--tint);animation:appear .3s}
 @keyframes appear{from{opacity:0}}
-#ground{position:absolute;top:0;left:0;width:1100px;height:520px;background:url(mapa/suelo.webp) 0 0/1100px 620px;will-change:transform}
+#ground{position:absolute;top:0;left:0;width:1100px;height:520px;background:url(mapa/suelo-lista.webp) 0 0/1100px 620px;will-change:transform}
 #ground-fade{position:absolute;inset:0;background:linear-gradient(#ebf0ec00,#ebf0ec4d calc(var(--safe) + 200px),var(--tint) calc(var(--safe) + 395px))}
 #pages{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;--mask:linear-gradient(#0000 calc(var(--safe) + 142px),#000 calc(var(--safe) + 178px));-webkit-mask:var(--mask);mask:var(--mask)}
 #pages::-webkit-scrollbar,.page::-webkit-scrollbar,#index ul::-webkit-scrollbar{display:none}
