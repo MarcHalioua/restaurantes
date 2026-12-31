@@ -7,8 +7,8 @@ const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
-// Con una de estas, el tipo de comida es opcional, aunque haya más categorías.
-const FOOD_OPTIONAL = ['Desayunos', 'Copas'];
+// Solo con estas no se pide el tipo de comida.
+const NO_FOOD_NEEDED = ['Desayunos', 'Copas'];
 const OTHER = 'Otros';
 // Nombres de la primera versión de la prueba.
 const RENAMED = { Italiana: 'Italiano', Mexicana: 'Mexicano', Hamburguesas: 'Hamburguesa' };
@@ -879,14 +879,21 @@ function fillScore(n) {
   drawMark();
 }
 
-const foodOptional = () => draft.categories.some((c) => FOOD_OPTIONAL.includes(c));
-function drawFoodLegend() { $('f-food-legend').textContent = foodOptional() ? 'Tipo de comida, opcional' : 'Tipo de comida'; }
+// El alta se abre por pasos: sin categoría no sale nada más, y el tipo solo sale si alguna
+// categoría es de comida. Un tipo ya guardado se sigue viendo, para no borrarlo sin avisar.
+const needsFood = () => draft.categories.some((c) => !NO_FOOD_NEEDED.includes(c));
+const showsFood = () => draft.categories.length > 0 && (needsFood() || Boolean(editing?.food));
+function drawSteps() {
+  $('f-food-step').hidden = !showsFood();
+  $('f-food-legend').textContent = needsFood() ? 'Tipo de comida' : 'Tipo de comida, opcional';
+  $('f-rest').hidden = $('f-save').hidden = !draft.categories.length;
+}
 
 function fillForm(p) {
   draft = structuredClone(p);
   fillScore(scoreOf(p));
-  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; drawFoodLegend(); $('edit-error').hidden = true; });
-  drawFoodLegend();
+  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; drawSteps(); $('edit-error').hidden = true; });
+  drawSteps();
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
   $('f-food-other').value = '';
@@ -967,12 +974,14 @@ function openEdit(p) {
 
 $('edit-form').onsubmit = (e) => {
   e.preventDefault();
-  const food = draft.food === OTHER ? $('f-food-other').value.trim() : draft.food;
+  // Lo que no se ve no se guarda.
+  const other = showsFood() && draft.food === OTHER;
+  const food = !showsFood() ? '' : other ? $('f-food-other').value.trim() : draft.food;
   const name = $('f-name').value.trim();
   const problem = !name ? 'Escribe el nombre.'
     : !draft.categories.length ? 'Elige al menos una categoría.'
-    : !food && draft.food === OTHER ? 'Escribe el tipo de comida o desmarca «Otros».'
-    : !food && !foodOptional() ? 'Elige el tipo de comida.'
+    : !food && other ? 'Escribe el tipo de comida o desmarca «Otros».'
+    : !food && needsFood() ? 'Elige el tipo de comida.'
     : !draft.location && !editing ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : waitCloud();
   $('edit-error').textContent = problem;
   $('edit-error').hidden = !problem;

@@ -175,7 +175,9 @@ legend{margin-top:0}
 #edit-form select:has(option[value=""]:checked){color:#75827b}
 #f-save{display:block;width:100%;min-height:64px;margin-top:22px;padding:0;border:0;border-radius:4px;background:none;color:var(--deep);font-size:40px;font-weight:300;line-height:1.2;letter-spacing:-.035em;text-align:left;-webkit-tap-highlight-color:transparent}
 #f-save:active{opacity:.5}
-@media(prefers-reduced-motion:reduce){.words button,.words span,.mark{transition:none}}
+/* Los pasos del alta aparecen al elegir la categoría. */
+#f-food-step,#f-rest,#f-save{animation:appear .35s ease-out}
+@media(prefers-reduced-motion:reduce){.words button,.words span,.mark{transition:none}#f-food-step,#f-rest,#f-save{animation:none}}
 /* Lo que Google deja vestir en el alta y en la ficha. Su nombre y su botón (i) no se pueden
    quitar ni tapar. --gmp-…-surface sigue opaco: es el fondo de su aviso. */
 gmp-place-search,gmp-place-details,gmp-advanced-place-details,gmp-place-details-compact{display:block;color-scheme:light}
