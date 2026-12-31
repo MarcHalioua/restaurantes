@@ -7,7 +7,7 @@ const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
-// Solo con estas no se pide el tipo de comida.
+// Con solo estas no se pide el tipo de comida: la categoría hace de tipo.
 const NO_FOOD_NEEDED = ['Desayunos', 'Copas'];
 const OTHER = 'Otros';
 // Nombres de la primera versión de la prueba.
@@ -226,7 +226,7 @@ const STATES = { both: 'Hemos ido los dos', one: 'Solo ha ido uno', pending: 'Pe
 const valuesOf = {
   state: (p) => [stateOf(p)],
   category: (p) => p.categories || [],
-  food: (p) => [plain(foodOf(p))],
+  food: (p) => foodsOf(p).map(plain),
 };
 // Con una nota puesta solo pasan los que la tienen y llegan: los pendientes, nunca.
 const passes = (p, where) => Object.entries(filters[where]).every(([g, chosen]) => !chosen.length || (g === 'nota' ? scoreOf(p) >= Number(chosen[0]) : valuesOf[g](p).some((v) => chosen.includes(v))));
@@ -237,7 +237,7 @@ const filterable = (where) => (where === 'map' ? places.filter((p) => p.location
 // Solo los tipos que tengáis: clave sin tildes -> nombre.
 function foodOptions() {
   const foods = new Map();
-  for (const p of places) if (!foods.has(plain(foodOf(p)))) foods.set(plain(foodOf(p)), foodOf(p)[0].toUpperCase() + foodOf(p).slice(1));
+  for (const f of places.flatMap(foodsOf)) if (!foods.has(plain(f))) foods.set(plain(f), f[0].toUpperCase() + f.slice(1));
   return Object.fromEntries([...foods].sort((a, b) => byFood(a[1], b[1])));
 }
 
@@ -402,15 +402,24 @@ showExamples(examples);
 
 // «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo.
 const NO_FOOD = 'Sin tipo';
-const foodOf = (p) => p.food || NO_FOOD;
+const onlyDrinks = (categories) => categories.length > 0 && categories.every((c) => NO_FOOD_NEEDED.includes(c));
+// Un desayuno o unas copas tienen por tipo su categoría, aunque quede otro guardado de
+// antes; si son las dos, los dos. «Sin tipo» es solo para fichas antiguas incompletas.
+function foodsOf({ food, categories = [] }) {
+  const own = NO_FOOD_NEEDED.filter((c) => categories.includes(c));
+  if (food && food !== NO_FOOD && !onlyDrinks(categories)) return [food];
+  return own.length ? own : [NO_FOOD];
+}
 // Alfabético, con los que no tienen tipo al final.
 const byFood = (a, b) => (a === NO_FOOD) - (b === NO_FOOD) || byText(a, b);
 function groupByFood() {
   const groups = new Map();
   for (const p of listed().filter((x) => passes(x, 'list'))) {
-    const food = foodOf(p), key = plain(food);
-    if (!groups.has(key)) groups.set(key, { key, food: food[0].toUpperCase() + food.slice(1), items: [] });
-    groups.get(key).items.push(p);
+    for (const food of foodsOf(p)) {
+      const key = plain(food);
+      if (!groups.has(key)) groups.set(key, { key, food: food[0].toUpperCase() + food.slice(1), items: [] });
+      groups.get(key).items.push(p);
+    }
   }
   for (const g of groups.values()) g.items.sort((a, b) => byText(a.name, b.name));
   return [...groups.values()].sort((a, b) => byFood(a.food, b.food));
@@ -429,7 +438,7 @@ function drawList() {
   const before = Math.max(list.now, 0);
   list.groups = groupByFood();
   list.pages = list.groups.map((g) => {
-    const page = el('section', 'page', ...byCategory(g.items).flatMap(([name, items]) => [el('h2', '', name), el('ul', '', ...items.map(listRow))]));
+    const page = el('section', 'page', ...(NO_FOOD_NEEDED.includes(g.food) ? [el('ul', '', ...g.items.map(listRow))] : byCategory(g.items).flatMap(([name, items]) => [el('h2', '', name), el('ul', '', ...items.map(listRow))])));
     if (g.items.some((p) => p.example)) page.append(button(() => $('examples').click(), 'drop', 'Quitar los restaurantes de prueba'));
     page.setAttribute('aria-label', g.food);
     page.onscroll = askMove;
@@ -880,12 +889,10 @@ function fillScore(n) {
 }
 
 // El alta se abre por pasos: sin categoría no sale nada más, y el tipo solo sale si alguna
-// categoría es de comida. Un tipo ya guardado se sigue viendo, para no borrarlo sin avisar.
-const needsFood = () => draft.categories.some((c) => !NO_FOOD_NEEDED.includes(c));
-const showsFood = () => draft.categories.length > 0 && (needsFood() || Boolean(editing?.food));
+// categoría es de comida.
+const showsFood = () => draft.categories.length > 0 && !onlyDrinks(draft.categories);
 function drawSteps() {
   $('f-food-step').hidden = !showsFood();
-  $('f-food-legend').textContent = needsFood() ? 'Tipo de comida' : 'Tipo de comida, opcional';
   $('f-rest').hidden = $('f-save').hidden = !draft.categories.length;
 }
 
@@ -974,14 +981,14 @@ function openEdit(p) {
 
 $('edit-form').onsubmit = (e) => {
   e.preventDefault();
-  // Lo que no se ve no se guarda.
+  // Sin tipo a la vista no se toca el que hubiera guardado: vuelve si vuelve a ser de comida.
   const other = showsFood() && draft.food === OTHER;
-  const food = !showsFood() ? '' : other ? $('f-food-other').value.trim() : draft.food;
+  const food = !showsFood() ? editing?.food || '' : other ? $('f-food-other').value.trim() : draft.food;
   const name = $('f-name').value.trim();
   const problem = !name ? 'Escribe el nombre.'
     : !draft.categories.length ? 'Elige al menos una categoría.'
     : !food && other ? 'Escribe el tipo de comida o desmarca «Otros».'
-    : !food && needsFood() ? 'Elige el tipo de comida.'
+    : !food && showsFood() ? 'Elige el tipo de comida.'
     : !draft.location && !editing ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : waitCloud();
   $('edit-error').textContent = problem;
   $('edit-error').hidden = !problem;
@@ -1040,12 +1047,13 @@ function openCard(id) {
 
 // Solo lo nuestro: se repite si el otro la cambia mientras se mira.
 function drawCard(p) {
-  $('c-food').textContent = p.food;
+  $('c-food').textContent = foodsOf(p).filter((f) => f !== NO_FOOD).join(', ');
   $('c-name').textContent = p.name;
   // Si no cabe en una línea al tamaño grande, se reduce y se parte en varias.
   $('c-name').classList.remove('long');
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
   $('c-kind').textContent = p.categories.join(', ');
+  $('c-kind').hidden = onlyDrinks(p.categories); // ya sale arriba, como tipo
   $('c-state').textContent = stateText(p);
   // Los ñams, en grande, con su raya de 0 a 10. Los pendientes no los llevan.
   const n = scoreOf(p);
@@ -1082,7 +1090,7 @@ $('c-delete').onclick = () => {
 // cada sitio y lo compara con lo que llega. Solo cuenta lo que se escribe a mano: la
 // ubicación se renueva sola.
 const SEEN = 'foodie-visto';
-const print = (p) => ({ name: p.name, food: foodOf(p), categories: [...p.categories || []].sort(), who: [...p.who].sort(), nota: scoreOf(p) ?? null });
+const print = (p) => ({ name: p.name, food: p.food || '', categories: [...p.categories || []].sort(), who: [...p.who].sort(), nota: scoreOf(p) ?? null });
 const printAll = (list) => Object.fromEntries(list.map((p) => [p.id, print(p)]));
 let seen = null; // null: aún no se ha mirado nunca, y lo primero que llegue no es novedad
 try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch { /* se empieza de nuevo */ }
@@ -1118,7 +1126,9 @@ function findNews() {
     if (a.name !== b.name) what.push(`Antes, «${a.name}»`);
     if (!equal(a.who, b.who)) what.push(stateText(p));
     if (a.nota !== b.nota && b.who.length) what.push(a.nota === null || b.nota === null ? nams(b.nota) : `De ${number(a.nota)} a ${nams(b.nota)}`);
-    if (plain(a.food) !== plain(b.food)) what.push(b.food);
+    const foods = foodsOf(b);
+    // Si el tipo es la propia categoría, ya sale en la línea de abajo.
+    if (plain(foodsOf(a).join()) !== plain(foods.join()) && !foods.some((f) => b.categories.includes(f))) what.push(foods.join(', '));
     if (!equal(a.categories, b.categories)) what.push(p.categories.join(', '));
     if (what.length) changed.push({ id: p.id, kind: 'changed', name: p.name, what: what.join('. '), mine: p.cambiadoPor === me });
   }
