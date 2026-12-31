@@ -5,18 +5,23 @@
 const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 
 const MADRID = { lat: 40.4300, lng: -3.6950 };
-const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo', 'De picoteo'];
-// Ojo: el nombre guardado no siempre es el que se ve. Lo guardado como «Picoteo» es
-// Aperitivo (antes, Tapeo); la categoría Picoteo, nueva en la 60, se guarda como «De
-// picoteo». Así ningún sitio antiguo cambia de categoría ni hay que tocar los datos.
-const SHOWN = { Picoteo: 'Aperitivo', 'De picoteo': 'Picoteo' };
+const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
+// Ojo: la categoría guardada como «Picoteo» es Aperitivo (antes, Tapeo). No tiene que ver
+// con el tipo de comida Picoteo, que va en `food`.
+const SHOWN = { Picoteo: 'Aperitivo' };
 const shown = (category) => SHOWN[category] || category;
-const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
+const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Picoteo', 'Poke', 'Saludable', 'Sushi'];
 // Con solo estas no se pide el tipo de comida: la categoría hace de tipo.
 const NO_FOOD_NEEDED = ['Desayunos', 'Copas'];
 const OTHER = 'Otros';
 // Nombres de la primera versión de la prueba.
 const RENAMED = { Italiana: 'Italiano', Mexicana: 'Mexicano', Hamburguesas: 'Hamburguesa' };
+// Solo en la versión 60 Picoteo fue una categoría, guardada como «De picoteo». Al leer se
+// quita: el sitio conserva lo demás y, si no tenía otra, sale en «Sin categoría».
+function dropRetired(p) {
+  if (p.categories?.includes('De picoteo')) p.categories = p.categories.filter((c) => c !== 'De picoteo');
+  return p;
+}
 const STORE = 'restaurantes-prueba-v1';
 const KEY = 'restaurantes-prueba-clave';
 const $ = (id) => document.getElementById(id);
@@ -25,7 +30,7 @@ const $ = (id) => document.getElementById(id);
 
 let places = [];
 try { places = JSON.parse(localStorage.getItem(STORE)) || []; } catch { places = []; }
-for (const p of places) p.food = RENAMED[p.food] || p.food;
+for (const p of places) dropRetired(p).food = RENAMED[p.food] || p.food;
 
 function save() {
   try {
@@ -225,6 +230,7 @@ const filters = { map: { state: [], category: [], food: [], nota: [] }, list: { 
 try {
   const stored = JSON.parse(sessionStorage.getItem(FILTERS)) || {};
   for (const w in filters) for (const g in filters[w]) if (Array.isArray(stored[w]?.[g])) filters[w][g] = stored[w][g];
+  filters.map.category = filters.map.category.filter((c) => CATEGORIES.includes(c));
 } catch { /* sin filtros */ }
 
 const STATES = { both: 'Hemos ido los dos', one: 'Solo ha ido uno', pending: 'Pendiente' };
@@ -1058,7 +1064,7 @@ function drawCard(p) {
   // Si no cabe en una línea al tamaño grande, se reduce y se parte en varias.
   $('c-name').classList.remove('long');
   $('c-name').classList.toggle('long', $('c-name').scrollWidth > $('c-name').clientWidth);
-  $('c-kind').textContent = p.categories.map(shown).join(', ');
+  $('c-kind').textContent = p.categories.map(shown).join(', ') || 'Sin categoría';
   $('c-kind').hidden = onlyDrinks(p.categories); // ya sale arriba, como tipo
   $('c-state').textContent = stateText(p);
   // Los ñams, en grande, con su raya de 0 a 10. Los pendientes no los llevan.
@@ -1099,7 +1105,7 @@ const SEEN = 'foodie-visto';
 const print = (p) => ({ name: p.name, food: p.food || '', categories: [...p.categories || []].sort(), who: [...p.who].sort(), nota: scoreOf(p) ?? null });
 const printAll = (list) => Object.fromEntries(list.map((p) => [p.id, print(p)]));
 let seen = null; // null: aún no se ha mirado nunca, y lo primero que llegue no es novedad
-try { seen = JSON.parse(localStorage.getItem(SEEN)); } catch { /* se empieza de nuevo */ }
+try { seen = JSON.parse(localStorage.getItem(SEEN)); Object.values(seen || {}).forEach(dropRetired); } catch { /* se empieza de nuevo */ }
 // Al estrenar los avisos, lo que ya había en el móvil está visto.
 if (!seen && linked() && places.length) {
   seen = printAll(places);
@@ -1272,6 +1278,7 @@ function restore(text) {
   if (copy.formato !== 1) throw new Error('Esta copia es de otra versión de foodie.');
   if (list.length !== copy.total || !list.every(okPlace)) throw new Error('La copia está incompleta o dañada. No se ha cambiado nada.');
   if (waitCloud()) throw new Error(waitCloud());
+  list.forEach(dropRetired);
   const before = places;
   const missing = list.filter((p) => !before.some((x) => x.id === p.id));
   places = [...before, ...missing];
@@ -1401,6 +1408,7 @@ addEventListener('online', startCloud);
 
 const asText = (list) => JSON.stringify([...list].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => Object.entries(p).sort()));
 function fromCloud(list) {
+  list.forEach(dropRetired);
   if (!seen) { seen = printAll(list); markSeen([]); }
   if (asText(list) === asText(places)) return;
   places = list;
