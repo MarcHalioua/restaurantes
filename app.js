@@ -7,6 +7,8 @@ const VERSION = new URL(document.currentScript.src).searchParams.get('v');
 const MADRID = { lat: 40.4300, lng: -3.6950 };
 const CATEGORIES = ['Formal', 'Informal', 'Desayunos', 'Copas', 'Picoteo'];
 const FOODS = ['Chino', 'Comida rápida', 'Española', 'Hamburguesa', 'Italiano', 'Mediterránea', 'Mexicano', 'Peruana', 'Poke', 'Saludable', 'Sushi'];
+// Con una de estas, el tipo de comida es opcional, aunque haya más categorías.
+const FOOD_OPTIONAL = ['Desayunos', 'Copas'];
 const OTHER = 'Otros';
 // Nombres de la primera versión de la prueba.
 const RENAMED = { Italiana: 'Italiano', Mexicana: 'Mexicano', Hamburguesas: 'Hamburguesa' };
@@ -236,7 +238,7 @@ const filterable = (where) => (where === 'map' ? places.filter((p) => p.location
 function foodOptions() {
   const foods = new Map();
   for (const p of places) if (!foods.has(plain(foodOf(p)))) foods.set(plain(foodOf(p)), foodOf(p)[0].toUpperCase() + foodOf(p).slice(1));
-  return Object.fromEntries([...foods].sort((a, b) => byText(a[1], b[1])));
+  return Object.fromEntries([...foods].sort((a, b) => byFood(a[1], b[1])));
 }
 
 // El botón, junto a la barra, y el panel sirven a la pestaña que se está viendo.
@@ -399,7 +401,10 @@ $('examples').onclick = () => {
 showExamples(examples);
 
 // «Otros» deja escribir el tipo a mano: «japonés» y «Japones» son el mismo.
-const foodOf = (p) => p.food || 'Sin tipo';
+const NO_FOOD = 'Sin tipo';
+const foodOf = (p) => p.food || NO_FOOD;
+// Alfabético, con los que no tienen tipo al final.
+const byFood = (a, b) => (a === NO_FOOD) - (b === NO_FOOD) || byText(a, b);
 function groupByFood() {
   const groups = new Map();
   for (const p of listed().filter((x) => passes(x, 'list'))) {
@@ -408,7 +413,7 @@ function groupByFood() {
     groups.get(key).items.push(p);
   }
   for (const g of groups.values()) g.items.sort((a, b) => byText(a.name, b.name));
-  return [...groups.values()].sort((a, b) => byText(a.food, b.food));
+  return [...groups.values()].sort((a, b) => byFood(a.food, b.food));
 }
 
 // Una página por tipo de comida. `list` guarda lo que hace falta para moverlas.
@@ -874,10 +879,14 @@ function fillScore(n) {
   drawMark();
 }
 
+const foodOptional = () => draft.categories.some((c) => FOOD_OPTIONAL.includes(c));
+function drawFoodLegend() { $('f-food-legend').textContent = foodOptional() ? 'Tipo de comida, opcional' : 'Tipo de comida'; }
+
 function fillForm(p) {
   draft = structuredClone(p);
   fillScore(scoreOf(p));
-  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; });
+  pickWords($('f-cats'), CATEGORIES, p.categories, true, (v) => { draft.categories = v; drawFoodLegend(); $('edit-error').hidden = true; });
+  drawFoodLegend();
   const foods = [...new Set([...FOODS, ...places.map((x) => x.food)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
   $('f-food-other').hidden = true;
   $('f-food-other').value = '';
@@ -962,7 +971,8 @@ $('edit-form').onsubmit = (e) => {
   const name = $('f-name').value.trim();
   const problem = !name ? 'Escribe el nombre.'
     : !draft.categories.length ? 'Elige al menos una categoría.'
-    : !food ? 'Elige el tipo de comida.'
+    : !food && draft.food === OTHER ? 'Escribe el tipo de comida o desmarca «Otros».'
+    : !food && !foodOptional() ? 'Elige el tipo de comida.'
     : !draft.location && !editing ? 'Falta la ubicación de Google. Espera un momento o vuelve a buscarlo.' : waitCloud();
   $('edit-error').textContent = problem;
   $('edit-error').hidden = !problem;

@@ -18,6 +18,7 @@ Prueba en iPhone de cuatro piezas: mapa, Restaurantes (la lista, por tipo de com
 - `mapa/suelo.webp` es el fondo de Restaurantes: el mismo mapa, sin nombres ni iconos. Si cambian los colores o las calles del mapa, hay que volver a capturarlo (centro -3.698, 40.4285, zoom 14.1, 1100 x 620 a doble resolución).
 - Ese mismo fondo se usa en el alta, con otro encuadre (`.streets` en `style.css`): si se vuelve a capturar, comprueba que detrás de la cruz haya calles.
 - La letra de Restaurantes es Jost (`letra/`, licencia OFL), servida desde aquí para no depender de Google Fonts. El resto de la app usa la del móvil.
+- El tipo de comida es obligatorio, salvo si entre las categorías está Desayunos o Copas (`FOOD_OPTIONAL` en `app.js`). Sin él, `food` se guarda vacío y el sitio sale en «Sin tipo», al final de la lista y del filtro.
 - `ejemplos.js` son restaurantes inventados para probar la lista larga. No se guardan ni salen en el mapa. Al quitar esta función, borrar también `EXAMPLES` y `showExamples` en `app.js`.
 - Al publicar, `ejemplos.js` lleva el mismo `?v=`.
 - Novedades (`drawNews` en `app.js`): cada móvil guarda en `foodie-visto` cómo vio cada sitio y avisa de lo que ha cambiado la otra persona. No sale lo propio: se sabe por `creadoPor` y `cambiadoPor`, y por eso renovar la ubicación no firma el cambio. Se da por visto al cerrar el aviso o abrir la ficha. De los borrados no queda quién los hizo. Mientras se ve el crédito del mapa, el aviso sube para no taparlo.
